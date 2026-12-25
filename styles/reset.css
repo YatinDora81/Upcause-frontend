@@ -1,0 +1,22 @@
+/* styles/reset.css — layer(upc.reset), applied by the @import in globals.css.
+   Architecture §4.4. Only the rules A and B agree on, plus B's `select,textarea` /
+   `[hidden]` additions and A's `.sr` / `.skip` (spec 00 §5.1, §5.3, §5.5).
+
+   NOT here, because A and B genuinely disagree and each surface owns its own copy:
+   `body`, `:focus-visible` offset (3px site / 2px app), `h1`–`h3`, `.lab`, `.lede`,
+   and the inline-code rule (`:not(pre)>code` vs `code`). */
+
+*,*::before,*::after{box-sizing:border-box}
+h1,h2,h3,p,ul,ol,dl,dd,figure,pre{margin:0}
+ul,ol{padding:0;list-style:none}
+svg{display:block}
+::selection{background:var(--t1);color:var(--bg)}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* `.skip` uses :focus, not :focus-visible — keyboard focus must always reveal it. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:70;padding:8px 14px;border-radius:var(--r2);background:var(--t1);color:var(--bg);font-size:14px;text-decoration:none}
+.skip:focus{top:10px}

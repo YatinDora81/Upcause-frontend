@@ -1,0 +1,23 @@
+/* styles/globals.css — order is load-bearing. No auto-sorter may touch this file. */
+/* Spec: docs/engineering/architecture.md §4.2. The `@import … layer(x)` lines MUST appear in the
+   same order as `x` appears in the statement below, or the emitted order stops matching. */
+@layer upc.reset, upc.primitives, upc.text, upc.surface, upc.section, upc.backdrop,
+       theme, utilities, upc.motion;
+
+/* Tailwind WITHOUT preflight: the design ships its own complete reset and the two disagree
+   on button, svg, ul/ol and heading margins. Importing preflight is a silent regression. */
+@import "tailwindcss/theme.css"     layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* UNLAYERED on purpose: `@custom-variant` cannot be nested, so a layered @import of this
+   file is a hard build error. Tokens are custom properties; they do not need a layer. */
+@import "./tokens.css";
+
+@import "./reset.css"       layer(upc.reset);
+@import "./primitives.css"  layer(upc.primitives);
+@import "./text.css"        layer(upc.text);
+
+/* UNLAYERED: @keyframes are not cascaded, and the names must stay global and unhashed. */
+@import "./keyframes.css";
+
+@import "./motion.css"      layer(upc.motion);

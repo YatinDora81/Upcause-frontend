@@ -1,0 +1,7 @@
+/* styles/text.css — layer(upc.text), applied by the @import in globals.css.
+   Architecture §4.4: only the text utilities that are byte-identical in A and B
+   (spec 00 §5.4). `.lab` `.lede` `.lede2` `.micro` differ per surface and live in each
+   surface's 01-base.css — a shared rule for them would be dead code. */
+
+.mono{font-family:var(--mono);font-size:.92em}
+.ok{color:var(--up)} .bad{color:var(--down)} .warn{color:var(--warn)}

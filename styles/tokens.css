@@ -1,0 +1,85 @@
+/* styles/tokens.css — architecture §4.3. Frozen port of spec 00 §4.2 / §4.3.
+   Four surfaces, from back to front: --bg (the page), --card (a section card), --tile (a product
+   screen) and --float (something lying on top). --well is the quiet area of a card that holds a
+   screen. --ink is the hairline and overlay colour (white on dark, near-black on light).
+   --upc, --warnc and --downc are the status colours as bare numbers, for use at any opacity.
+   --bgc is the page colour as bare numbers (for the glass top bar). --hl is the light a card
+   catches along its top edge, and --lift a soft light behind the top of the page. */
+
+/* ── 1. Themed tokens: the UNION of A and B (00 §4.2). Declaration order follows A. ── */
+:root{
+  --bg:#0a0a0a; --card:#101010; --well:#0c0c0c; --tile:#171717; --float:#1d1d1d;
+  --s3:#1e1e1e; --s4:#292929; --ol:#1f1f1f; --ol2:#343434;
+  --t1:#f3f3f2; --t2:#c9c9c7; --t3:#9b9b98; --t4:#878784;
+  --up:#3dd68c; --warn:#ffc53d; --down:#ff6369;
+  --upc:61,214,140; --warnc:255,197,61; --downc:255,99,105; --ink:255,255,255;
+  --bgc:10,10,10;                                               /* B only (glass top bar) */
+  --hl:rgba(255,255,255,.05); --lift:rgba(255,255,255,.04);     /* B only */
+  --tile-sh:0 0 0 1px rgba(255,255,255,.07);
+  --float-sh:0 0 0 1px rgba(255,255,255,.1),0 16px 36px -14px rgba(0,0,0,.9);
+  --bf:#f3f3f2; --bf-t:#0a0a0a; --bf-h:#fff;
+  --ph-sh:rgba(0,0,0,.8);                                       /* A only (phone drop shadow) */
+  --glow-band:linear-gradient(115deg,#071510 0%,#0a3d29 30%,#0f6b49 56%,#1fa766 80%,#9cf06a 100%); /* A only */
+  --endc:61,214,140;                                            /* A only (glow-band end stop) */
+  /* static, never themed */
+  --r1:6px; --r2:8px; --r3:10px; --r4:14px;
+  --serif:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:"Geist","Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --ios:-apple-system,BlinkMacSystemFont,"SF Pro Text","Geist","Segoe UI",Roboto,sans-serif; /* A only */
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+
+/* ── 2. Light is an ATTRIBUTE override, never prefers-color-scheme. Verbatim from 00 §4.2.
+       The pre-paint script (lib/theme/theme-boot.ts) resolves "auto" to a concrete attribute. ── */
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f5f4; --card:#fafaf9; --well:#f0f0ee; --tile:#fff; --float:#fff;
+  --s3:#ebebe8; --s4:#dfdfdc; --ol:#e4e4e1; --ol2:#c9c9c5;
+  --t1:#111110; --t2:#333331; --t3:#5b5b58; --t4:#686865;
+  --up:#0a7341; --warn:#946000; --down:#c0272f;
+  --upc:10,115,65; --warnc:148,96,0; --downc:192,39,47; --ink:17,17,16;
+  --bgc:245,245,244;                                            /* B only */
+  --hl:rgba(255,255,255,.9); --lift:rgba(255,255,255,.8);       /* B only */
+  --tile-sh:0 0 0 1px rgba(17,17,16,.09),0 1px 2px rgba(17,17,16,.04);
+  --float-sh:0 0 0 1px rgba(17,17,16,.1),0 14px 30px -14px rgba(17,17,16,.28);
+  --bf:#111110; --bf-t:#fff; --bf-h:#2e2e2c;
+  --ph-sh:rgba(17,17,16,.45);                                   /* A only */
+  --glow-band:linear-gradient(115deg,#f4fbf7 0%,#dff7e8 34%,#b9f0cd 62%,#7fe3a8 84%,#3dd68c 100%); /* A only — different stops AND positions from dark */
+  --endc:31,167,102;                                            /* A only — NOT light --upc */
+}
+
+/* ── 3. The ONLY @theme block in the repo. `inline` because every value is a var(). ── */
+@theme inline{
+  --font-sans:  var(--font-geist-sans);
+  --font-mono:  var(--font-geist-mono);
+  --font-serif: var(--font-newsreader);
+  --font-ios:   var(--ios);
+
+  --color-bg:var(--bg);       --color-card:var(--card);   --color-well:var(--well);
+  --color-tile:var(--tile);   --color-float:var(--float);
+  --color-s3:var(--s3);       --color-s4:var(--s4);
+  --color-ol:var(--ol);       --color-ol2:var(--ol2);
+  --color-t1:var(--t1);       --color-t2:var(--t2);
+  --color-t3:var(--t3);       --color-t4:var(--t4);
+  --color-up:var(--up);       --color-warn:var(--warn);   --color-down:var(--down);
+  --color-bf:var(--bf);       --color-bf-t:var(--bf-t);   --color-bf-h:var(--bf-h);
+
+  --radius-r1:var(--r1); --radius-r2:var(--r2); --radius-r3:var(--r3); --radius-r4:var(--r4);
+  --shadow-tile:var(--tile-sh); --shadow-float:var(--float-sh);
+  --ease-brand:var(--ease);
+
+  --breakpoint-xs:561px;  --breakpoint-sm:721px;  --breakpoint-md:901px;
+  --breakpoint-lg:1001px; --breakpoint-xl:1101px; --breakpoint-2xl:1301px;
+}
+
+/* Deliberately NOT in @theme (§4.3): --upc --warnc --downc --ink --bgc --endc --hl --lift
+   --ph-sh --glow-band --land. They are bare RGB triples or composite values that Tailwind
+   cannot make a sane utility from; every `rgba(var(--ink),.06)` stays hand-written CSS.
+   --land (declared by the site backdrop sheet) is a 4-component list used as `rgba(var(--land))`
+   with no extra alpha. */
+
+/* ── 4. Dark is the default. Light is the variant. There is deliberately NO `dark:` variant:
+       `:not([data-theme="light"])` matches every element, not just <html>, so a `dark:` variant
+       written that way is live in BOTH themes. Use `light:` or plain CSS. ── */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));

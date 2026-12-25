@@ -1,0 +1,48 @@
+/* styles/keyframes.css — UNLAYERED on purpose (@keyframes are not cascaded) and never
+   imported into a CSS Module, because Modules hash @keyframes names and several of these
+   are referenced across sheets (.hc reuses hp-bob from the paper hero block).
+
+   All 21 names, in source order. Architecture §4.4; inventory verified against
+   docs/design/12-home-css-part3.md §1.1 / §1.5 and against both reference files.
+   `turn` and `evin` appear in B's "Animations" block too, byte-identical to A's. */
+
+/* A §15 "Motion" (index.html 697–705) · B "Animations" (index-3.html 300–301) */
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes prog{to{transform:scaleX(1)}}
+@keyframes evin{from{opacity:0;transform:translateY(6px)}}
+@keyframes ring{from{box-shadow:0 0 0 0 rgba(var(--ink),.55)}to{box-shadow:0 0 0 10px rgba(var(--ink),0)}}
+@keyframes ringw{from{box-shadow:0 0 0 0 rgba(var(--warnc),.5)}to{box-shadow:0 0 0 12px rgba(var(--warnc),0)}}
+@keyframes dash{to{stroke-dashoffset:-9}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes tick{from{transform:translateY(-10%);opacity:.25}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+/* A <style id="upcause-backdrop"> — the fixed sky (index.html 935) */
+@keyframes dawn{0%,55%{opacity:0}100%{opacity:1}}
+
+/* A <style id="upcause-backdrop"> — aurora curtains (index.html 955–957) */
+@keyframes au-a{from{transform:translateX(-5%) skewX(-7deg)}to{transform:translateX(5%) skewX(5deg)}}
+@keyframes au-b{from{transform:translateX(6%) skewX(8deg)}to{transform:translateX(-6%) skewX(-4deg)}}
+@keyframes au-c{from{opacity:.65}to{opacity:1}}
+
+/* A <style id="upcause-backdrop"> — stars (index.html 961) */
+@keyframes twinkle{from{opacity:.25}to{opacity:1}}
+
+/* A <style id="upcause-backdrop"> — the pulse travelling down the channel line (index.html 992) */
+@keyframes travel{0%{transform:translateY(-28px);opacity:0}25%,75%{opacity:1}100%{transform:translateY(76px);opacity:0}}
+
+/* A <style id="upcause-backdrop"> — escalation alarm (index.html 1000) */
+@keyframes alarm{50%{opacity:.4}}
+
+/* A <style id="upcause-hero"> §19 — paper hero; `hp-bob` is reused by the cloud hero's .hc */
+@keyframes hp-bob{to{transform:translateY(-7px)}}
+@keyframes hp-scan{to{left:100%}}
+
+/* A <style id="upcause-hero"> §19d — clouds and glass (index.html 1124) */
+@keyframes hc-drift{to{transform:translateX(42px)}}
+
+/* A <style id="upcause-hero"> §19 — poster hero bars (index.html 1147) */
+@keyframes hp-wave{to{transform:scaleY(.72)}}
+
+/* A <style id="upcause-auth"> §21 — the account dialog backdrop (index.html 3260) */
+@keyframes auth-dim{from{opacity:0}}
