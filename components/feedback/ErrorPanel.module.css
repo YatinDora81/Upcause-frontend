@@ -1,0 +1,63 @@
+/* components/feedback/ErrorPanel.module.css — architecture §4.6.
+   Net-new, so: CSS Module, wrapped in `@layer upc.section`, tokens only.
+   Shape and spacing follow the console's own `.empty` block (50 §5, `display:grid`,
+   `justify-items:center`, `gap:6px`, `padding:44px 20px`, `max-width:48ch`, `.btn` offset 10px);
+   the heading reuses B's `h1` declarations verbatim (00 §5.4). No new colours. */
+
+@layer upc.section {
+  .panel {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 44px 20px;
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--t4);
+  }
+
+  /* `app/not-found.tsx` and `app/global-error.tsx` render without a surface sheet, so there is
+     no `body{margin:0}` under them. Taking the panel out of flow centres it on the viewport and
+     leaves the UA body margin with nothing to push around — no `:global(body)` rule needed. */
+  .full {
+    position: fixed;
+    inset: 0;
+    align-content: center;
+    overflow: auto;
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(1.75rem, 2.6vw, 2.3rem);
+    line-height: 1.1;
+    letter-spacing: -0.022em;
+    color: var(--t1);
+    text-wrap: balance;
+  }
+
+  .body {
+    max-width: 48ch;
+    color: var(--t3);
+    text-wrap: pretty;
+  }
+
+  .detail {
+    max-width: 48ch;
+    margin-top: 2px;
+    color: var(--t4);
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+}

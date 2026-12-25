@@ -1,0 +1,64 @@
+/* styles/primitives.css — layer(upc.primitives), applied by the @import in globals.css.
+   Architecture §4.4 / spec 00 §6.3: the shared kit only. Everything here is either
+   byte-identical in A and B, or carries the explicit resolution 00 §6.3 gives for it.
+
+   Surface-only primitives (A: .wrap .sec .head .body .ticks .join* .ic.logo .fake .btn:disabled —
+   B: .row .sb .stack .note .dot .who .kv .bar .seg .tline .ubars button.chip .btn-d) belong to
+   styles/site/01-base.css and styles/app/01-base.css, which sit in upc.surface and win here. */
+
+/* A box is a section card. A tile is a product screen. Both are flat: one colour and a hairline.
+   The `box-shadow:inset 0 1px 0 var(--hl)` top-edge highlight is NOT here: it is added by
+   styles/app/01-base.css (B line 87) and styles/site/07-backdrop-override.css (A line 1013). */
+.box{position:relative;border:1px solid var(--ol);border-radius:var(--r4);background:var(--card)}
+.tile{border-radius:var(--r3);background:var(--tile);box-shadow:var(--tile-sh)}
+/* .chip is the A∪B union per 00 §6.3: B's `border:0` plus A's `font-weight`/`letter-spacing`. */
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:0;border-radius:var(--r1);background:var(--s3);box-shadow:inset 0 0 0 1px rgba(var(--ink),.06);font-size:12px;font-weight:400;letter-spacing:0;color:var(--t2);white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--s4);font-size:12px;font-weight:500;color:var(--t1);white-space:nowrap}
+.tag i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag.ok{color:var(--up);background:rgba(var(--upc),.12)} .tag.warn{color:var(--warn);background:rgba(var(--warnc),.12)} .tag.bad{color:var(--down);background:rgba(var(--downc),.14)}
+
+/* Icons: plain glyphs from the sprite, or a real logo file once it has loaded */
+.ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ic.solid{fill:currentColor}
+.chip .ic{width:13px;height:13px}
+.btn .ic{width:15px;height:15px}
+.spin{flex:none;width:14px;height:14px;border:1.5px solid var(--ol2);border-top-color:var(--t1);border-radius:50%;animation:turn .7s linear infinite}
+
+/* Buttons: one solid, one outlined */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border:0;border-radius:var(--r3);font-size:14px;font-weight:500;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .16s var(--ease),background-color .2s}
+.btn:active{transform:scale(.97)}
+.btn-f{background:var(--bf);color:var(--bf-t)}
+.btn-f:hover{background:var(--bf-h)}
+.btn-t{background:transparent;color:var(--t1);box-shadow:inset 0 0 0 1px var(--ol2)}
+.btn-t:hover{background:var(--s3)}
+.btn-s{height:32px;padding:0 12px;border-radius:var(--r2);font-size:13px}
+
+/* The Upcause lockup: a 20×30 box holding two absolutely-positioned SVGs. */
+.brand{display:inline-flex;align-items:center;gap:9px;color:var(--t1);text-decoration:none}
+.mark{position:relative;flex:none;width:20px;height:30px}
+.mark svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.mark-u{stroke:var(--t1)}
+.mark-hat{stroke:var(--up);transition:transform .2s var(--ease)}
+.brand:hover .mark-hat{transform:translateY(-9%)}
+.word{font-size:17px;font-weight:600;letter-spacing:-.025em}
+
+/* B's grouped form. A's .theme additionally carries `transition:background-color .2s`;
+   styles/site/02-sections-03-07.css re-declares A's rule in upc.section and restores it. */
+.theme,.iconb,.x{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:var(--r2);background:transparent;color:var(--t1);cursor:pointer}
+.theme{box-shadow:inset 0 0 0 1px var(--ol2)} .theme:hover,.iconb:hover,.x:hover{background:var(--s3)} .theme .ic,.x .ic{width:16px;height:16px}
+/* Both icons are always in the DOM; the ancestor attribute picks one. `:not([data-theme="light"])`
+   rather than `[data-theme="dark"]`, so an unset/invalid attribute still shows the dark-mode icon. */
+html[data-theme="light"] .t-sun,html:not([data-theme="light"]) .t-moon{display:none}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   F4 INSERTION POINT — shared-kit primitives for components/kit/** go below here.
+   Nothing above this line may change without a dedicated review commit (§10.2 rule 5).
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Two A §2 rules whose 00 §6.3 resolution is "keep A's rule" GLOBALLY, not "surface-only":
+   each one is consumed by a components/kit/** primitive that ships on both surfaces —
+   Button's disabled state, and Tag wrapping a Spinner (A line 2750, `.tag` + `.spin`).
+   B has no disabled rule of its own and dims its single disabled button inline instead.
+   See deviations.md 2026-12-25 entry 14. */
+.btn:disabled{opacity:.75;cursor:default}
+.tag .spin{width:10px;height:10px}

@@ -1,0 +1,35 @@
+/* components/feedback/Skeleton.module.css — architecture §4.6.
+   `Skeleton` does not exist in the design, so it is a CSS Module, it is wrapped in
+   `@layer upc.section`, and every value is a §4.3 token: the surface the design puts behind a
+   quiet placeholder (`--s3`), the smallest radius (`--r1`) and the design's own fade.
+   The reduced-motion kill switch in `styles/motion.css` sits in the LAST layer, so it stops the
+   animation below without this file knowing anything about it. */
+
+@layer upc.section {
+  .stack {
+    display: grid;
+    gap: 8px;
+  }
+
+  .bar {
+    display: block;
+    width: var(--sk-w, 100%);
+    height: var(--sk-h, 12px);
+    border-radius: var(--sk-r, var(--r1));
+    background: var(--s3);
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+
+  /* A paragraph of text does not end flush, and a placeholder that does reads as a filled row. */
+  .bar:last-child:not(:only-child) {
+    width: var(--sk-w, 62%);
+  }
+
+  /* Module-local on purpose: CSS Modules rewrite `animation-name`, so the global `blink` from
+     `styles/keyframes.css` would be renamed to a keyframe that does not exist. Same body. */
+  @keyframes pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+}
