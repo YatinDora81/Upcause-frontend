@@ -1,0 +1,85 @@
+/* styles/site/06-backdrop-18.css — layer(upc.section), applied by the @import in
+   styles/site/index.css. Verbatim port of temp/index.html ("A") §18, lines 836–898: the grain,
+   the light, the section rules and ruler rails, the halftone horizons and the well dot canvas.
+
+   The two `--grain` data URIs below are byte-exact and must stay that way: `%23g` is the escaped
+   `#g` filter reference and `%25` the escaped `%` in `width='100%25'`. Un-escaping either kills
+   the noise silently. scripts/check-verbatim.ts compares them (css-contract §5.2). No formatter,
+   minifier or autoprefixer may touch this file.
+
+   Cascade note on `--lift`. A declares it here (.055 dark / .85 light); B declares it in its own
+   §1, and styles/tokens.css — which is UNLAYERED, and therefore outranks every layered rule in
+   the repo — ships B's value (.04 / .8). The declaration below is kept for fidelity but does not
+   win. It is moot in practice: all three of A's consumers are overridden further down the
+   cascade by styles/site/07-backdrop-override.css — `.hero .sky{background:none}` (A 1031),
+   `.cmp::before` (A 985) and the two `.end` backgrounds (A 1024–1025) — and `.sky` never appears
+   in the reference markup at all. Changing tokens.css is a dedicated review commit, not this
+   stream's (css-contract §5.5); see the report accompanying this commit.
+
+   The `@media (forced-colors:active)` block at the end is one half of a pair. The other half is
+   in 07-backdrop-override.css and names a different set; the hidden set is the union of the two
+   (css-contract §8) and both blocks are ported verbatim rather than merged. */
+
+/* ===== 18. The backdrop =====
+   The page used to sit on one flat colour, so every gap between sections read as empty. Now the
+   page has a surface of its own, built from quiet layers. None of them adds a hue, so colour
+   still only means up, suspect or down; the one red thing is the outage itself.
+     1. Grain: a fine film grain on the page, the top bar and the phone bar (light specks on dark,
+        ink specks on paper). Cards and screens stay clean, so the product reads as glass lying
+        on a textured desk.
+     2. Light: a soft lift from above the hero, behind the two phones and over the night clock.
+     3. Structure: a dashed rule between sections with its number and name (data-mark on each
+        .sec). On wide screens two rails with ruler ticks run just outside the content column,
+        and each rule ends in a cross where it meets them.
+     4. Halftone horizons, drawn by part 11 of the script: under the hero, the response-time line
+        as dots, with the 3:01 outage standing up out of it; at the foot of the last card, a calm
+        one with a mark where your next 3:01 a.m. will be. Without the script a plain dot band
+        stands in.
+     5. The product wells get a faint dot canvas that fades toward the card edges.
+   To quiet it: lower the .36 and .32 in --grain, the alpha in --lift, or the .hz fills.
+   To drop a layer: delete its block. Nothing here moves. */
+:root{
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .36 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --lift:rgba(255,255,255,.055);
+  --mk:rgba(var(--ink),.3);
+}
+html[data-theme="light"]{
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .07 0 0 0 0 .06 -.32 0 0 0 .14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --lift:rgba(255,255,255,.85);
+}
+/* 1. Grain */
+body,.nav,.dock{background:var(--grain) 0 0/240px 240px,var(--bg)}
+/* 2. Light */
+.hero{position:relative;isolation:isolate;--band:0px;padding-bottom:clamp(48px,7vw,88px)}
+.sky{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(64% 80% at 50% -12%,var(--lift),transparent 72%)}
+.cmp::before{content:"";position:absolute;inset:-10% -4% -2% -12%;z-index:-1;background:radial-gradient(closest-side,var(--lift),transparent);pointer-events:none}
+.end{overflow:hidden;isolation:isolate;--band:clamp(96px,11vw,150px);padding-bottom:calc(var(--band) + 12px);background:radial-gradient(56% 46% at 50% 0,var(--lift),transparent 72%),var(--card)}
+/* 3. Structure: section rules — skipped on the first section so hero → demo has no empty ornament */
+main{position:relative;z-index:0;counter-reset:sec}
+.sec{position:relative;counter-increment:sec;--edge:max(20px,50% - 580px)}
+.sec:not(.first)::before{content:counter(sec,decimal-leading-zero) "\2002\2002" attr(data-mark);position:absolute;left:var(--edge);top:calc(var(--pad) / 2 - 12px);transform:translateY(-100%);font:11.5px/1.2 var(--mono);letter-spacing:.02em;color:var(--t4);white-space:nowrap;pointer-events:none}
+.sec:not(.first)::after{content:"";position:absolute;left:var(--edge);right:var(--edge);top:calc(var(--pad) / 2);height:1px;background:repeating-linear-gradient(90deg,var(--ol2) 0 3px,transparent 3px 8px);pointer-events:none}
+@media (min-width:720px){.sec{--edge:max(32px,50% - 580px)}}
+@media (min-width:1300px){
+  /* Rails start below the hero so the promise→demo handoff stays clean */
+  main::before{content:"";position:absolute;top:min(720px,85vh);bottom:0;left:50%;z-index:-1;width:1238px;margin-left:-619px;pointer-events:none;background:linear-gradient(var(--ol),var(--ol)) 6px 0/1px 100% no-repeat,linear-gradient(var(--ol),var(--ol)) right 6px top 0/1px 100% no-repeat,repeating-linear-gradient(var(--ol) 0 1px,transparent 1px 48px) 0 0/6px 100% no-repeat,repeating-linear-gradient(var(--ol) 0 1px,transparent 1px 48px) right 0 top 0/6px 100% no-repeat;-webkit-mask-image:linear-gradient(transparent,#000 80px,#000 calc(100% - 240px),transparent);mask-image:linear-gradient(transparent,#000 80px,#000 calc(100% - 240px),transparent)}
+  .sec:not(.first)::after{left:calc(50% - 617px);right:calc(50% - 617px);top:calc(var(--pad) / 2 - 4px);height:9px;background:linear-gradient(var(--mk),var(--mk)) 0 4px/9px 1px no-repeat,linear-gradient(var(--mk),var(--mk)) 4px 0/1px 9px no-repeat,linear-gradient(var(--mk),var(--mk)) right 0 top 4px/9px 1px no-repeat,linear-gradient(var(--mk),var(--mk)) right 4px top 0/1px 9px no-repeat,repeating-linear-gradient(90deg,var(--ol2) 0 3px,transparent 3px 8px) 0 4px/100% 1px no-repeat}
+}
+/* 4. Halftone horizons (part 11 of the script writes the dots) */
+.hz{position:absolute;left:0;right:0;bottom:0;z-index:-1;height:var(--band);pointer-events:none}
+.hz svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hz-ink{fill:rgba(var(--ink),.15)}
+.hz-line{fill:rgba(var(--ink),.38)}
+.hz-hot{fill:rgba(var(--downc),.66)}
+.hz-mark{fill:none;stroke:rgba(var(--ink),.38);stroke-width:1;stroke-dasharray:2 4}
+.hz-ring{fill:var(--card);stroke:var(--t3);stroke-width:1.5}
+.hz-note{position:absolute;left:0;top:0;display:none;align-items:baseline;gap:8px;font:11.5px/1 var(--mono);color:var(--t4);white-space:nowrap;transform:translateY(-50%)}
+.hz-note b{font-weight:500;color:var(--t2)}
+.hz.on .hz-note{display:inline-flex}
+html:not(.js) .hz{background:radial-gradient(circle,rgba(var(--ink),.16) 1.5px,transparent 2px) 0 0/11px 11px;-webkit-mask-image:linear-gradient(transparent 30%,#000 55%,transparent);mask-image:linear-gradient(transparent 30%,#000 55%,transparent)}
+/* 5. A dot canvas in the product wells, strongest behind the screen. Not behind the map. */
+.bc-v{position:relative;isolation:isolate}
+.bc-v::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,rgba(var(--ink),.1) 1px,transparent 1.5px) 50% 50%/16px 16px;-webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent);mask-image:radial-gradient(closest-side,#000 25%,transparent);pointer-events:none}
+#map .bc-v::before{display:none}
+@media (max-width:560px){.hz.on .hz-note{display:none}}
+@media (forced-colors:active){.sky,.hz,.cmp::before,.bc-v::before,main::before,.sec::after{display:none}}

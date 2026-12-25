@@ -1,18 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactElement } from "react";
 import "@/styles/globals.css";
-/* ─────────────────────────────────────────────────────────────────────────────
- * SLOT — the marketing surface sheet. Stream A (commit 18) creates
- * `styles/site/index.css` with all ten of its `@import` slots reserved, then
- * replaces this comment with exactly one line:
- *
- *     import "@/styles/site/index.css";
- *
- * It must sit here: after `globals.css`, before every component import.
- * Nothing else in this file moves. (architecture §4.2, §10.2 rule 3)
- * ───────────────────────────────────────────────────────────────────────────── */
+import "@/styles/site/index.css";
 import { LiveRegion, SkipLink } from "@/components/a11y";
 import { ThemeScript } from "@/components/theme";
+import { Dock, SiteFooter, SiteNav } from "@/features/site/chrome";
 import { SiteSprite } from "@/features/site/sprite/SiteSprite";
 import { fontVariables } from "../fonts";
 import { sharedViewport, siteMetadata } from "../metadata";
@@ -33,9 +25,9 @@ export const viewport: Viewport = sharedViewport;
  * `data-scroll-behavior="smooth"` is required in Next 16, which no longer overrides a global
  * smooth scroll on router navigations (§4.5).
  *
- * `SiteNav`, `SiteFooter`, `Dock` and `AuthProvider` are stream A's and stream E's additions to
- * this file (§10.2); the document, the sprite and the two a11y landmarks are the parts every
- * stream depends on.
+ * Body order is the source's (20 §1, 23 §6–7): skip link, live region, sprite, `header.nav`,
+ * `<main id="main">` — which the page owns, not the layout — then `footer.foot` and
+ * `div.dock#dock` as its siblings. `AuthProvider` + `AuthDialog` are stream E's addition.
  */
 export default function SiteLayout({ children }: LayoutProps<"/">): ReactElement {
   return (
@@ -53,7 +45,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">): ReactElement
         <SkipLink />
         <LiveRegion>
           <SiteSprite />
+          <SiteNav />
           {children}
+          <SiteFooter />
+          <Dock />
         </LiveRegion>
       </body>
     </html>

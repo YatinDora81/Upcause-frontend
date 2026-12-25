@@ -1,0 +1,27 @@
+/* styles/site/index.css — surface A (the marketing page). Imported by app/(site)/layout.tsx,
+   once, and only after styles/globals.css. A pure @import manifest: it carries no declarations
+   of its own (css-contract.md §4).
+
+   Every slot 01→10 is reserved here up front and points at a file that already exists — 10 is a
+   commented placeholder another stream fills. No work stream adds a line to this file; a stream
+   fills an already-reserved partial (§10.2 rule 3).
+
+   Order is load-bearing (architecture §4.2): the layer(upc.surface) line must come before every
+   layer(upc.section) line, and those before every layer(upc.backdrop) line, because that is the
+   order the three names appear in the @layer statement at the top of globals.css. Within each
+   layer the partials follow authored source order in temp/index.html: §1–§2 base → §3–§7 →
+   §8–§14 → §15 motion consumers → §16–§17 responsive → §18 the backdrop, then the four
+   <style id="upcause-*"> blocks in the order the document declares them. */
+
+@import "./01-base.css"              layer(upc.surface);
+
+@import "./02-sections-03-07.css"    layer(upc.section);
+@import "./03-sections-08-14.css"    layer(upc.section);
+@import "./04-motion-15.css"         layer(upc.section);
+@import "./05-responsive-16-17.css"  layer(upc.section);
+@import "./06-backdrop-18.css"       layer(upc.section);
+
+@import "./07-backdrop-override.css" layer(upc.backdrop);
+@import "./08-hero-pixel.css"        layer(upc.backdrop);
+@import "./09-nav.css"               layer(upc.backdrop);
+@import "./10-auth.css"              layer(upc.backdrop);

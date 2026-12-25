@@ -1,0 +1,22 @@
+/* styles/site/04-motion-15.css — layer(upc.section), applied by the @import in
+   styles/site/index.css. The slot reserved for temp/index.html ("A") §15, lines 694–707.
+   Only the animation CONSUMER is here; the other twelve lines of that block already have owners:
+
+     A 697–705  the nine @keyframes (turn prog evin ring ringw dash blink tick rise)
+                                                                  → styles/keyframes.css
+     A 707      @media (prefers-reduced-motion:reduce){…!important} → styles/motion.css
+
+   The keyframes stay unlayered so their names stay global and unhashed (css-contract §2), and
+   the kill switch MUST stay in styles/motion.css: `!important` declarations resolve in REVERSE
+   layer order, so a copy of it here — in upc.section, an earlier layer than upc.motion — would
+   quietly outrank the shared one and change which `!important` wins.
+
+   A's other animation consumers live with the rules they belong to: `.spin` (A 141) in
+   styles/primitives.css, and `.prog` `.pulse::before` `.ring` `.nd.ringing .nd-ic`
+   `.nd.ringing .nd-r::before` `.bl path.wait` `.hrow.done .hdone` `.posted .sp-live`
+   `.chat.done .plan-done` `.faq .a` `.cg i span.tick` `.demo.go …` in 02 and 03. */
+
+/* ===== 15. Motion =====
+   One entrance when the page loads (.rise, on the hero text only). Everything else moves only in
+   answer to something the visitor did, or to play the demo incident. */
+.rise{animation:rise .8s var(--ease) backwards;animation-delay:var(--d,0s)}

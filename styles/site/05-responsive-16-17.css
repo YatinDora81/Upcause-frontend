@@ -1,0 +1,141 @@
+/* styles/site/05-responsive-16-17.css — layer(upc.section), applied by the @import in
+   styles/site/index.css. Verbatim port of temp/index.html ("A") lines 709–834: §16 Smaller
+   screens and §17 The two phones in the light theme, in source order, unabridged.
+
+   Source order is the mechanism, not a style. §16 is one min-width rule (720) followed by five
+   desktop-first max-width blocks (1099, 900, 780, 720, 560) that deliberately overlap: 1099
+   flattens `.calls` to four columns and 780 re-flattens the same selector to two, so 780 must
+   stay after 1099; 900 sets `.strip,.rules` to two columns and 560 narrows them to one. §17's
+   own `@media (max-width:780px)` (A 830) must stay last of all, because it re-scales `--s` for
+   the light-theme handsets that §16's 780 block has already restacked.
+
+   Do not re-sort, do not merge, do not hoist a rule next to the base rule it overrides, and do
+   not convert anything to min-width without re-deriving every value. A 789 keeps its three
+   leading spaces: the source indents that one line and nothing here reformats authored bytes. */
+
+/* ===== 16. Smaller screens ===== */
+@media (min-width:720px){.wrap,.nav-in{width:min(100% - 64px,1160px)}}
+@media (max-width:1099px){
+  /* No room beside the phones: the lines go, and the four questions sit in a row underneath */
+  .cmp{width:700px}
+  .wires{display:none}
+  .calls{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;width:auto;height:auto;margin-top:4px}
+  .calls li{position:static}
+}
+@media (max-width:900px){
+  .nav-links{display:none}
+  .menu{display:block}
+  h1 br{display:none}
+  .head,.app,.calc,.tk3,.split{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .step::after,.prog{right:8px}
+  .steps li:last-child .step::after,.steps li:last-child .prog{display:block}
+  .side{border-left:0;border-top:1px solid rgba(var(--ink),.09)}
+  .strip,.rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .strip>div:nth-child(3){border-left:0}
+  .strip>div:nth-child(n+3){border-top:1px solid var(--ol)}
+  .bc,.b5,.b7,.fc,.c5,.c7{grid-column:1/-1}
+  .r2{grid-row:auto}
+  #ch .bc:nth-child(2){order:-1}   /* the channel buttons come first, with the alert right under them */
+  .split-h{position:static}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .wire{justify-self:center;width:2px;height:32px;margin:8px 0}
+  .wire i{transform:scaleY(var(--p,0));transform-origin:50% 0}
+  .wire span{left:14px;bottom:auto;top:50%;transform:translateY(-50%)}
+  .foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .foot-brand{grid-column:1/-1}
+}
+@media (max-width:780px){
+  /* The two phones stop overlapping: name, phone, name, phone, then the four questions */
+  .cmp{display:grid;justify-items:center;gap:12px;width:auto}
+  .duo{display:contents}
+  .tagl{position:static;text-align:center;white-space:normal}
+  .tl-back{order:1}
+  .pp{position:static;transform:none;--s:min(.84px,calc((100vw - 40px) / 380));overflow:hidden}
+  .pp-back{order:2;height:calc(var(--s)*430);-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+  .tl-front{order:3;margin-top:22px}
+  .pp-front{order:4;height:calc(var(--s)*600);-webkit-mask-image:linear-gradient(#000 83%,transparent);mask-image:linear-gradient(#000 83%,transparent)}
+  .calls{order:5;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;width:min(100%,340px);margin-top:10px}
+  .pp-back .phone{filter:brightness(.85)}
+  .pp-front .phone{box-shadow:0 0 0 1px rgba(0,0,0,.75)}
+}
+@media (max-width:720px){
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;padding:10px 20px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ol);opacity:0;visibility:hidden;transition:opacity .2s}
+  .dock.on{opacity:1;visibility:visible}
+  .dock .btn{flex:1;height:46px}
+}
+@media (max-width:560px){
+  .nav .btn-f{display:none}
+  .join .btn{flex:1 1 100%}
+  .main,.side{padding:20px 18px}
+  .facts,.strip,.rules{grid-template-columns:minmax(0,1fr)}
+  .strip>div+div{border-left:0;border-top:1px solid var(--ol)}
+  .ubars{gap:1px}
+  .bc-v{padding:22px 16px}
+  .bc-t{padding-inline:20px}
+  .cloudv{padding-inline:0}
+  .mk-l{display:none}
+  .map-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+  .draft{margin-top:10px}
+  .via-pill{font-size:13px;gap:8px}
+  .sim-btns{width:100%}
+  .sim-btns .btn{flex:1}
+}
+
+/* ===== 17. The two phones in the light theme =====
+   On the dark page the phones are dark and fade out. On a light page that fade turns to fog and
+   the plain frame reads as flat, so the light theme draws them as whole handsets, the way a
+   product photo would: a black-titanium rail with antenna seams and side buttons, the bright
+   edge of the cover glass, a thin black bezel, a lens in the island, a sheen across the glass,
+   a deep-black lock screen with frosted alerts, a home bar, and two shadows underneath (one
+   near, one far). Nothing fades and nothing is boxed in: .scene only scopes these rules.
+   The extra parts (.hw side buttons, .lk-foot lock-screen controls, .home bar) are in the markup
+   for both themes and stay hidden in the dark one (see section 6).
+   Every size still multiplies --s, so the back phone and the stacked phones on small screens
+   scale as before, and the alert rows stay where the four lines expect them. */
+   html[data-theme="light"] .scene .duo{height:920px;-webkit-mask-image:none;mask-image:none}
+/* The rail is a ring drawn behind the phone: 5 units outside its box and 3 inside */
+html[data-theme="light"] .scene .phone{position:relative;z-index:0;background:none;box-shadow:none}
+html[data-theme="light"] .scene .pp-back .phone{filter:none}
+html[data-theme="light"] .scene .phone::before{content:"";position:absolute;z-index:-1;inset:calc(var(--s)*-5);border-radius:calc(var(--s)*71);background:linear-gradient(#0e0e10,#0e0e10) left 0 top calc(var(--s)*92)/calc(var(--s)*8) calc(var(--s)*1.5) no-repeat,linear-gradient(#0e0e10,#0e0e10) right 0 top calc(var(--s)*92)/calc(var(--s)*8) calc(var(--s)*1.5) no-repeat,linear-gradient(#0e0e10,#0e0e10) left 0 bottom calc(var(--s)*92)/calc(var(--s)*8) calc(var(--s)*1.5) no-repeat,linear-gradient(#0e0e10,#0e0e10) right 0 bottom calc(var(--s)*92)/calc(var(--s)*8) calc(var(--s)*1.5) no-repeat,conic-gradient(from 0deg,#6a6b6f,#3b3c40 18deg,#2a2b2e 28deg,#47484c 60deg,#333437 90deg,#2b2c2f 130deg,#1f2023 155deg,#2e2f32 180deg,#232427 205deg,#3a3b3f 240deg,#45464a 270deg,#55565a 310deg,#7b7c80 334deg,#6a6b6f);box-shadow:inset 0 0 0 calc(var(--s)*.8) rgba(255,255,255,.3),0 0 0 .5px rgba(0,0,0,.7),0 calc(var(--s)*14) calc(var(--s)*24) calc(var(--s)*-8) rgba(var(--ink),.3),0 calc(var(--s)*50) calc(var(--s)*80) calc(var(--s)*-24) rgba(var(--ink),.4)}
+/* The front phone throws its shadow to the left, onto the phone behind it */
+html[data-theme="light"] .scene .pp-front .phone::before{box-shadow:inset 0 0 0 .8px rgba(255,255,255,.3),0 0 0 .5px rgba(0,0,0,.7),-10px 14px 24px -8px rgba(var(--ink),.3),-30px 46px 80px -24px rgba(var(--ink),.42)}
+/* Side buttons: action and two volume keys on the left, power on the right */
+html[data-theme="light"] .scene .hw{display:block;position:absolute;z-index:-2;width:calc(var(--s)*4.5);border-radius:calc(var(--s)*1.6)}
+html[data-theme="light"] .scene .hw-l{left:calc(var(--s)*-7.6);background:linear-gradient(90deg,#8a8b8f,#4a4b4f 50%,#2c2d30)}
+html[data-theme="light"] .scene .hw-r{right:calc(var(--s)*-7.6);background:linear-gradient(270deg,#8a8b8f,#4a4b4f 50%,#2c2d30)}
+html[data-theme="light"] .scene .hw-1{top:calc(var(--s)*152);height:calc(var(--s)*26)}
+html[data-theme="light"] .scene .hw-2{top:calc(var(--s)*208);height:calc(var(--s)*56)}
+html[data-theme="light"] .scene .hw-3{top:calc(var(--s)*278);height:calc(var(--s)*58)}
+html[data-theme="light"] .scene .hw-4{top:calc(var(--s)*218);height:calc(var(--s)*86)}
+/* The glass: its bright edge, then the black bezel, then a sheen over the screen and a lens in the island */
+html[data-theme="light"] .scene .bezel{box-shadow:inset 0 0 0 calc(var(--s)*.8) #33343a,inset 0 0 0 calc(var(--s)*2.6) #84868b}
+html[data-theme="light"] .scene .screen{background:radial-gradient(110% 50% at 50% -6%,rgba(255,255,255,.18),rgba(255,255,255,0) 70%),linear-gradient(180deg,#16171b,#050506 60%)}
+html[data-theme="light"] .scene .screen::after{z-index:5;background:linear-gradient(112deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 14%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 62%,rgba(255,255,255,.06) 79%,rgba(255,255,255,0) 100%);box-shadow:none}
+html[data-theme="light"] .scene .island::after{content:"";position:absolute;right:calc(var(--s)*10);top:50%;width:calc(var(--s)*10);height:calc(var(--s)*10);border-radius:50%;transform:translateY(-50%);background:radial-gradient(circle at 35% 30%,rgba(120,150,190,.55),transparent 60%),#0a0d12}
+/* The lock screen */
+html[data-theme="light"] .scene .lk-date{color:rgba(255,255,255,.88)}
+html[data-theme="light"] .scene .lk-time{font-family:var(--ios);font-weight:600;letter-spacing:-.03em}
+html[data-theme="light"] .scene .nt,
+html[data-theme="light"] .scene .pacts,
+html[data-theme="light"] .scene .lk-btn{background:rgba(124,130,150,.3);box-shadow:inset 0 calc(var(--s)*.7) 0 rgba(255,255,255,.26),inset 0 0 0 calc(var(--s)*.6) rgba(255,255,255,.1),0 calc(var(--s)*10) calc(var(--s)*28) calc(var(--s)*-10) rgba(0,0,0,.5)}
+html[data-theme="light"] .scene .nt-h span{color:rgba(255,255,255,.55)}
+html[data-theme="light"] .scene .nt-b{color:rgba(255,255,255,.92)}
+html[data-theme="light"] .scene .pacts span+span{border-top-color:rgba(255,255,255,.16)}
+html[data-theme="light"] .scene .lk-foot{display:flex;justify-content:space-between;position:absolute;left:0;right:0;bottom:calc(var(--s)*40);padding:0 calc(var(--s)*44)}
+html[data-theme="light"] .scene .lk-btn{display:grid;place-items:center;width:calc(var(--s)*50);height:calc(var(--s)*50);border-radius:50%}
+html[data-theme="light"] .scene .lk-btn svg{width:calc(var(--s)*22);height:calc(var(--s)*22);fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="light"] .scene .home{display:block;position:absolute;left:50%;bottom:calc(var(--s)*8);z-index:3;width:calc(var(--s)*136);height:calc(var(--s)*5);transform:translateX(-50%);border-radius:99px;background:rgba(255,255,255,.9)}
+/* The opened alert: the wallpaper dims, the clock melts into a glow, the alert turns more solid */
+html[data-theme="light"] .scene .is-open::before{background:rgba(0,0,0,.3)}
+html[data-theme="light"] .scene .is-open .lk,
+html[data-theme="light"] .scene .is-open .sb{filter:blur(calc(var(--s)*12));opacity:.8}
+html[data-theme="light"] .scene .is-open .nt,
+html[data-theme="light"] .scene .is-open .pacts{background:rgba(86,90,108,.56)}
+/* The dots where the four lines touch the alert sit on dark glass, so they are white here */
+html[data-theme="light"] .scene .wires circle{fill:#fff}
+@media (max-width:780px){
+  /* Stacked: each phone is shown whole, a little smaller, with room under it for its shadow */
+  html[data-theme="light"] .scene .pp{--s:min(.78px,calc((100vw - 64px) / 380));height:auto;margin:calc(var(--s)*8) 0 calc(var(--s)*46);overflow:visible;-webkit-mask-image:none;mask-image:none}
+  html[data-theme="light"] .scene .pp-front .phone::before{box-shadow:inset 0 0 0 calc(var(--s)*.8) rgba(255,255,255,.3),0 0 0 .5px rgba(0,0,0,.7),0 calc(var(--s)*14) calc(var(--s)*24) calc(var(--s)*-8) rgba(var(--ink),.3),0 calc(var(--s)*50) calc(var(--s)*80) calc(var(--s)*-24) rgba(var(--ink),.4)}
+}

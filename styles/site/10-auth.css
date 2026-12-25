@@ -1,0 +1,114 @@
+/* styles/site/10-auth.css — layer(upc.backdrop), applied by the @import in
+   styles/site/index.css. Verbatim port of the <style id="upcause-auth"> block, temp/index.html
+   ("A") §21, lines 3250–3347: the account dialog — the mark, one view at a time, the Google
+   stand-in, the 40px fields, the 6-digit code boxes and the quiet strip at the foot.
+
+   One line of the source is NOT here: `@keyframes auth-dim` (A 3260) lives, unlayered and
+   unhashed, in styles/keyframes.css with the other twenty, because @keyframes do not cascade
+   and the name must stay global (css-contract §2). `evin`, `turn` and `blink` — the other three
+   this block animates — are already there for the same reason.
+
+   The trailing @media (prefers-reduced-motion:reduce) block IS kept. styles/motion.css quiets
+   `*,*::before,*::after`, and `::backdrop` is matched by none of the three: the universal
+   selector does not reach it. Dropping this rule would leave the dim fade running under
+   reduced motion.
+
+   `.auth[open]{animation:evin …}` is deliberately not inside that guard — the source only
+   guards the backdrop here (40 §2.1), and the kill switch in motion.css covers the dialog box
+   itself because `.auth` is an ordinary element. */
+
+/* ===== 21. The account dialog (new in 27, redone in 29) =====
+   Plain and small: the mark, a title, one "Continue with Google" button, labelled fields, one
+   full-width button, and a quiet strip at the foot that leads to another view. Only the page's
+   own neutrals: no accent colour, no glow. Every control is 40px tall with the page's 10px corners. */
+html:has(.auth[open]){overflow:hidden;scrollbar-gutter:stable}
+.auth{position:relative;width:min(100% - 24px,400px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:16px;background:var(--float);color:var(--t2);box-shadow:inset 0 1px 0 var(--hl),var(--float-sh);overflow:auto;overscroll-behavior:contain}
+.auth[open]{animation:evin .25s var(--ease)}
+.auth::backdrop{background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:auth-dim .2s ease-out}
+html[data-theme="light"] .auth::backdrop{background:rgba(17,17,16,.34)}
+@media (prefers-reduced-motion:reduce){.auth::backdrop{animation:none}}
+
+/* The mark, then one view */
+.auth-mark{display:block;width:24px;height:36px;margin:30px auto 0}
+.auth-v{display:grid;gap:14px;padding:14px 32px 28px}
+.auth-v[hidden]{display:none}
+.auth-hd{display:grid;gap:6px;margin-bottom:10px;text-align:center}
+.auth h2{font-family:var(--sans);font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.02em}
+.auth-sub{font-size:14px;line-height:1.5;color:var(--t3);text-wrap:pretty}
+.auth-sub:empty{display:none}
+.auth-sub b{font-weight:500;color:var(--t1);overflow-wrap:anywhere}
+
+/* Continue with Google. The plain button stands in until GOOGLE_CLIENT_ID is set; after that
+   Google draws its own button inside .auth-gsi. */
+.auth-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;padding:0 12px;border:1px solid var(--ol2);border-radius:var(--r3);background:var(--tile);color:var(--t1);font-size:14px;font-weight:500;cursor:pointer;transition:background-color .2s}
+.auth-g:hover{background:var(--s3)}
+.auth-g-i{display:grid;width:18px;height:18px}
+.auth-g-i:empty{display:none}
+.auth-g-i img{display:block;width:18px;height:18px}
+.auth-gsi{display:flex;align-items:center;justify-content:center;min-height:40px;color-scheme:light}
+.auth-g[hidden],.auth-gsi[hidden]{display:none}
+.auth-or{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--t4)}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:rgba(var(--ink),.1)}
+
+/* A field: the label, a link beside it if there is one, then the input */
+.auth-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline}
+.auth-f label{font-size:13px;font-weight:500;line-height:1.4;color:var(--t2)}
+.auth-f>input,.auth-in,.auth-hint{grid-column:1/-1}
+.auth-f>.auth-link{grid-column:2;grid-row:1;font-weight:400;color:var(--t3)}
+.auth-f>.auth-link:hover{color:var(--t1)}
+.auth-in{position:relative}
+.auth input{width:100%;height:40px;padding:0 12px;border:1px solid var(--ol2);border-radius:var(--r3);outline:0;background:rgba(var(--ink),.03);color:var(--t1);font-size:14.5px;transition:border-color .15s,box-shadow .15s}
+.auth input::placeholder{color:var(--t4)}
+.auth input:focus{border-color:var(--t1);box-shadow:0 0 0 3px rgba(var(--ink),.12)}
+.auth input[aria-invalid="true"]{border-color:var(--down);box-shadow:0 0 0 3px rgba(var(--downc),.16)}
+.auth input:-webkit-autofill{-webkit-text-fill-color:var(--t1);caret-color:var(--t1);transition:background-color 99999s,border-color .15s,box-shadow .15s}
+.auth input.sr{width:1px;height:1px;padding:0;border:0}
+.auth-in input{padding-right:44px}
+.auth-eye{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:var(--r2);background:transparent;color:var(--t3);cursor:pointer;transition:background-color .2s,color .2s}
+.auth-eye:hover{background:rgba(var(--ink),.08);color:var(--t1)}
+.auth-eye .ic{width:17px;height:17px}
+.auth-eye .auth-slash{display:none}
+.auth-eye[aria-pressed="true"] .auth-slash{display:inline}
+.auth-hint{font-size:12.5px;line-height:1.4;color:var(--t4)}
+
+/* Links, the message, the main button, the strip at the foot */
+.auth-link{padding:0;border:0;background:none;color:var(--t1);font-size:13px;font-weight:500;cursor:pointer}
+.auth-link:hover{text-decoration:underline;text-underline-offset:3px}
+.auth-link:disabled{font-weight:400;color:var(--t4);text-decoration:none;cursor:default;font-variant-numeric:tabular-nums}
+.auth-msg{font-size:13px;line-height:1.45;color:var(--down)}
+.auth-msg:empty{margin:-7px 0}
+.auth-msg.ok{color:var(--up)}
+.auth .auth-go{width:100%;margin-top:4px}
+.auth-go[aria-busy="true"]{pointer-events:none;opacity:.85}
+.auth-go[aria-busy="true"]::after{content:"";width:14px;height:14px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .7s linear infinite}
+.auth-alt{margin:12px -32px -28px;padding:14px 32px;border-top:1px solid rgba(var(--ink),.08);background:rgba(var(--ink),.03);font-size:13.5px;color:var(--t3);text-align:center}
+.auth-alt.two{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px}
+.auth-x{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:var(--r2);background:transparent;color:var(--t3);cursor:pointer;transition:background-color .2s,color .2s}
+.auth-x:hover{background:rgba(var(--ink),.08);color:var(--t1)}
+.auth-x .ic{width:16px;height:16px}
+.auth-demo{padding:10px 32px 12px;border-top:1px solid rgba(var(--ink),.08);font-size:12px;line-height:1.45;color:var(--t4);text-align:center}
+
+/* The code: one real field lying over six boxes, in two joined groups of three.
+   The box the next digit lands in is ringed and shows a caret. */
+.auth-code{position:relative;display:flex;justify-content:center}
+.auth-cells{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.auth-cells span{display:flex}
+.auth-cells i{display:grid;place-items:center;width:46px;height:52px;margin-left:-1px;border:1px solid var(--ol2);background:rgba(var(--ink),.03);font-style:normal;font-size:20px;font-weight:500;line-height:1;color:var(--t1);transition:border-color .15s,box-shadow .15s}
+.auth-cells span i:first-child{margin-left:0;border-radius:var(--r3) 0 0 var(--r3)}
+.auth-cells span i:last-child{border-radius:0 var(--r3) var(--r3) 0}
+.auth-cells b{width:10px;height:1.5px;border-radius:1px;background:var(--t4)}
+.auth-code.on .auth-cells i.at{position:relative;z-index:1;border-color:var(--t1);box-shadow:0 0 0 3px rgba(var(--ink),.12)}
+.auth-code.on .auth-cells i.at:empty::after{content:"";width:1.5px;height:20px;background:var(--t1);animation:blink 1.1s ease-in-out infinite}
+.auth-code.bad .auth-cells i{border-color:var(--down)}
+.auth-code input{position:absolute;inset:0;z-index:2;height:100%;padding:0;border:0;background:transparent;box-shadow:none;color:transparent;caret-color:transparent;cursor:text}
+.auth-code input:focus{border:0;box-shadow:none}
+.auth-code input::selection{background:transparent}
+.auth-code input:-webkit-autofill{-webkit-text-fill-color:transparent;transition:background-color 99999s}
+
+@media (max-width:560px){
+  .auth input{font-size:16px}
+  .auth-v{padding:14px 22px 24px}
+  .auth-alt{margin:12px -22px -24px;padding-inline:22px}
+  .auth-demo{padding-inline:22px}
+  .auth-cells i{width:42px}
+}

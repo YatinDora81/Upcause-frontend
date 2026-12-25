@@ -1,0 +1,72 @@
+/* styles/site/09-nav.css — layer(upc.backdrop), applied by the @import in
+   styles/site/index.css. Verbatim port of the <style id="upcause-nav"> block, temp/index.html
+   ("A") §20, lines 1161–1216: the borderless nav that fades glass in on scroll, the small-screen
+   menu button and panel foot, and the first-screen `--room` geometry.
+
+   This is the last word on `.nav` and `.nav-in`: it strips the border and solid background that
+   §3 (02-sections-03-07.css) and the backdrop block (07-backdrop-override.css) give them, and
+   re-lays `.nav-in` as a three-column grid 64px tall instead of a 60px flex row. upc.backdrop
+   beats upc.section, and 09 is imported after 07, so both overrides land.
+
+   `--room: clamp(-28px, 100vh - 875px, 200px)` is off-scale on purpose and must not be rewritten
+   as an arbitrary-value utility (css-contract §3). The @supports block upgrades it to `100svh`
+   where the unit exists; #upcause-nav-js later sets the same property to an exact measurement,
+   which is a client-side write to a custom property, not a render-time read.
+
+   The two trailing @media blocks are the `pixel` hero's first-screen rules. They are part of
+   §20, not of §19, and stay here in source order. */
+
+/* ===== 20. The nav and the first screen (new in 26) =====
+   Nothing here says "scroll". The page shows it instead.
+   Nav: no bar. Over the hero it is only the logo, the links and the buttons, on the page itself.
+   Once the page moves, glass fades in behind it and fades out downward, so there is no edge.
+   The link of the section on screen turns bright; that is the only marker.
+   First screen: the hero is compact, and four gaps share --room so that the top of the demo window
+   (its dots and times) rises above the bottom of the screen and is cut off by it.
+   --room is estimated from the screen height here and set exactly by #upcause-nav-js. */
+:root{--room:clamp(-28px,100vh - 875px,200px);--h1:min(5.2vw,7.8vh)}
+@supports (height:100svh){:root{--room:clamp(-28px,100svh - 875px,200px);--h1:min(5.2vw,7.8svh)}}
+
+/* 20a. The nav */
+.nav{border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(100% + 28px);background:linear-gradient(rgba(var(--bgc),.86) 55%,rgba(var(--bgc),0));-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent);opacity:0;transition:opacity .35s;pointer-events:none}
+.nav.is-scrolled::before{opacity:1}
+.nav-in{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;height:64px}
+.nav .brand{grid-column:1;justify-self:start}
+.nav-links{grid-column:2;gap:4px}
+.nav-links a{padding:8px 12px;white-space:nowrap}
+.nav-links a[aria-current]{color:var(--t1)}
+.nav-end{grid-column:3;justify-self:end;gap:4px}
+.nav .theme{width:36px;height:36px;border-radius:var(--r3);box-shadow:none;color:var(--t2);transition:background-color .2s,color .2s}
+.nav-login{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:var(--r3);color:var(--t2);font-size:14px;text-decoration:none;white-space:nowrap;transition:background-color .2s,color .2s}
+.nav .theme:hover,.nav-login:hover{background:rgba(var(--ink),.08);color:var(--t1)}
+.nav .nav-cta{height:36px;margin-left:8px;padding:0 14px;border-radius:var(--r3);font-size:14px}
+
+/* The menu on small screens: a two-line icon, and Log in and Start monitoring at the foot of the panel */
+.menu{margin-left:6px}
+.menu-btn{position:relative;display:block;width:40px;height:40px;border-radius:var(--r3);color:var(--t1);transition:background-color .2s}
+.menu-btn:hover,.menu[open] .menu-btn{background:rgba(var(--ink),.08)}
+.menu-btn::before,.menu-btn::after{content:"";position:absolute;left:12px;top:19px;width:16px;height:1.5px;border-radius:2px;background:currentColor;transition:transform .3s var(--ease)}
+.menu-btn::before{transform:translateY(-3px)}
+.menu-btn::after{transform:translateY(3px)}
+.menu[open] .menu-btn::before{transform:rotate(45deg)}
+.menu[open] .menu-btn::after{transform:rotate(-45deg)}
+.menu-panel{gap:2px}
+.menu[open] .menu-panel{animation:evin .3s var(--ease) backwards}
+.menu-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(var(--ink),.09)}
+.menu-panel .menu-foot .btn{height:44px;padding:0 12px;border-radius:var(--r3);font-size:15px}
+.menu-panel .menu-foot .btn-f{display:inline-flex;color:var(--bf-t)}
+.menu-panel .menu-foot .btn-f:hover{background:var(--bf-h)}
+@media (max-width:960px){.nav-links{display:none}.menu{display:block}.nav .theme{width:40px;height:40px}}
+@media (max-width:560px){.nav-login{display:none}}
+
+/* 20b. The first screen. On wide screens the gap above the headline, under the status line, above the
+   demo heading and above the demo window all follow --room: more room, more air; less room, tighter.
+   The headline also follows the screen height, so short laptop screens get a slightly smaller one. */
+@media (min-width:901px){
+  html[data-hero="pixel"] .hero{padding-top:calc(48px + var(--room) * .4);padding-bottom:max(0px,var(--room) * .14)}
+  html[data-hero="pixel"] .hero h1{font-size:clamp(2.5rem,var(--h1),4.4rem)}
+  html[data-hero="pixel"] .sec.first{--pad:calc(44px + var(--room) * .28)}
+  html[data-hero="pixel"] .sec.first .body{margin-top:calc(30px + var(--room) * .18)}
+}
+@media (max-width:900px){html[data-hero="pixel"] .hero{padding-bottom:56px}}

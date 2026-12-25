@@ -1,0 +1,55 @@
+/* styles/site/01-base.css — layer(upc.surface), applied by the @import in styles/site/index.css.
+   Port of temp/index.html ("A") §1 and §2, minus everything the shared sheet already ships.
+   Architecture §4.4 and the surface-A table in styles/README.md.
+
+   NOT here, because globals.css owns them: the :root / html[data-theme="light"] blocks
+   (tokens.css); box-sizing, the margin/list resets, svg{display:block}, a{color:inherit},
+   button/input, ::selection, .sr and .skip (reset.css); .mono .ok .bad .warn (text.css); and
+   every A∩B primitive — .box .tile .chip .tag .tag i .tag.ok/.warn/.bad .ic .ic.solid .chip .ic
+   .spin .btn .btn:active .btn-f .btn-t .btn-s .btn .ic (primitives.css), plus A §2's
+   `.btn:disabled` and `.tag .spin`, which 00 §6.3 resolves as globally-kept A rules
+   (primitives.css, deviations.md 2026-12-25 #14).
+
+   What is left below is exactly what A says that B does not. */
+
+/* ===== 1. Tokens and base ===== */
+/* A line 93 is `html{background:var(--bg);color-scheme:dark;scroll-behavior:smooth;
+   -webkit-text-size-adjust:100%}`. reset.css owns the three halves A and B agree on; only the
+   smooth scroll is A's, and styles/motion.css undoes it under prefers-reduced-motion. */
+html{scroll-behavior:smooth}
+
+body{margin:0;background:var(--bg);color:var(--t2);font-family:var(--sans);font-size:16px;line-height:1.6;overflow-x:clip;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--t1);outline-offset:3px}
+h1,h2{font-family:var(--serif);font-weight:400;color:var(--t1);text-wrap:balance}
+h1{font-size:clamp(2.5rem,5.2vw,4.4rem);line-height:1.03;letter-spacing:-.028em}
+h2{font-size:clamp(2rem,3.6vw,3.1rem);line-height:1.07;letter-spacing:-.022em}
+h3{font-size:1.2rem;line-height:1.3;letter-spacing:-.015em;font-weight:500;color:var(--t1)}
+.lab{font-size:13px;line-height:1.4;color:var(--t4)}
+.lede{font-size:clamp(1.05rem,1.35vw,1.18rem);line-height:1.55;color:var(--t3);text-wrap:pretty}
+:not(pre)>code{padding:1px 5px;border-radius:4px;background:var(--s3);font:.88em var(--mono);color:var(--t1)}
+
+/* ===== 2. Layout and shared parts ===== */
+.wrap{width:min(100% - 40px,1160px);margin-inline:auto}
+.sec{--pad:clamp(96px,12vw,160px);padding-top:var(--pad)}   /* --pad also places the section rule (section 18) */
+.sec.first{--pad:clamp(48px,6vw,80px)}   /* tight handoff from hero — no decorative gap */
+/* A section heading: the title on the left, its supporting line on the right, bottoms aligned */
+.head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px clamp(32px,6vw,80px);align-items:end}
+.head h2{max-width:14em}
+.head .lede{max-width:32em}
+.body{margin-top:clamp(36px,5vw,60px)}
+/* A real logo file, dropped into the sprite's place once it has loaded */
+.ic.logo{width:22px;height:22px;object-fit:contain}
+.chip .ic.logo{width:14px;height:14px}
+.ticks{display:grid;gap:10px;margin-top:20px}
+.ticks li{position:relative;padding-left:26px;font-size:15px;color:var(--t2)}
+.ticks li::before{content:"";position:absolute;left:3px;top:.42em;width:10px;height:6px;border:solid var(--up);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.fake{pointer-events:none}   /* a picture of a button, not a control */
+/* The URL field */
+.join{width:min(100%,480px)}
+.join-row{display:flex;flex-wrap:wrap;gap:8px}
+.join input{flex:1 1 200px;min-width:0;height:48px;padding:0 14px;border:1px solid var(--ol2);border-radius:var(--r3);outline:0;background:var(--tile);color:var(--t1);font-size:16px;transition:border-color .2s,box-shadow .2s}
+.join input::placeholder{color:var(--t4)}
+.join input:focus{border-color:var(--t1);box-shadow:0 0 0 3px rgba(var(--ink),.12)}
+.join .btn{height:48px;padding:0 20px;font-size:15px}
+.join-msg{min-height:20px;margin-top:8px;font-size:13.5px;color:var(--t3);text-align:center}
+.join-msg.err{color:var(--down)}

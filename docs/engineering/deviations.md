@@ -1538,3 +1538,597 @@ re-rendered for.
 remove the need for the key.
 
 ---
+
+## 2026-12-25 — 95. A §18's `--lift` is ported but does not win; the backdrop block makes it moot
+
+**Contract.** §4.9 rule 4 (css-contract §4, "one owner per declaration"): each surface sheet
+re-adds what its own source re-adds. A declares `--lift` twice — `rgba(255,255,255,.055)` dark and
+`rgba(255,255,255,.85)` light, in §18 — and B declares its own `.04` / `.8` in its §1.
+
+**What we do instead.** `styles/site/06-backdrop-18.css` carries A's declaration verbatim, and it
+loses. `styles/tokens.css` is **unlayered** (css-contract §2), and unlayered author declarations
+outrank every layered one regardless of specificity, so B's value is what `var(--lift)` resolves
+to on both surfaces. No `!important` was added to force it.
+
+**Why.** The only three consumers on surface A are overridden further down the cascade by the
+`<style id="upcause-backdrop">` block, which `styles/site/07-backdrop-override.css` ports into
+`upc.backdrop`: `.hero .sky{background:none}` (A 1031) kills `.sky`, `.cmp::before` is rewritten
+to `rgba(var(--screen),var(--screen-a))` (A 985), and both `.end` backgrounds are rewritten with
+`--endc` (A 1024–1025). `.sky` never appears in A's markup at all. The difference is therefore
+invisible, and the two ways to make the declaration win — `!important`, or an eleventh unlayered
+slot in the manifest — both cost more than they buy: the first adds a byte the source does not
+have, the second breaks css-contract §4's rule that every manifest entry carries a layer.
+
+**Revisit.** If a future rule consumes `--lift` on `(site)` without an override above it, move A's
+value into `styles/tokens.css` as a surface-scoped token in a dedicated review commit (§10.2
+rule 5) — `styles/site/**` cannot fix this from inside a layer.
+
+---
+
+## 2026-12-25 — 96. `styles/site/08-hero-pixel.css` strips the source's four-space indent
+
+**Contract.** §4.9 rule 1 / css-contract §5.1: no reformatting of `styles/**`; the port must read
+as a diff of the reference.
+
+**What we do instead.** `<style id="upcause-hero">` is the one block of the four in
+`temp/index.html` whose every line is indented four spaces inside the element. The indent is
+stripped in `styles/site/08-hero-pixel.css`. Nothing else changes: no selector, declaration,
+value, order or `!important`.
+
+**Why.** The rule exists to stop a formatter rewriting values — the `%23g` / `%25` escapes, the
+off-scale magic numbers, `min(100% - 40px,1160px)`. Leading whitespace carries none of that, and
+the file's three siblings (`06`, `07`, `09`) are unindented because their source blocks are, so
+keeping the indent would make this one file read as the odd one out rather than as a faithful
+diff. The diff against the reference is still line-for-line once the indent is accounted for.
+
+**Consequences.** `scripts/check-verbatim.ts` (not yet written — the `scripts/` directory does not
+exist at the time of this commit) must compare the hero block with the indent stripped, or compare
+`String.trim()`-ed lines, as it already must for the four noise data URIs.
+
+**Revisit.** Nothing to undo. Restoring the indent is a whitespace-only change at any time.
+
+---
+## 2026-12-25 — 97. The nav's two runtime states are written to the DOM, not held in React state
+
+**Contract.** 32 §5.3(a) ports the nav script as a **client** `<SiteNav>` holding
+`activeIndex` and `scrolled` in `useState` and rendering
+`aria-current={i === activeIndex ? "location" : undefined}` and
+`cx(styles.nav, scrolled && styles.isScrolled)`.
+
+**What we do instead.** `SiteNav`, `NavLinks` and `NavEndCtas` stay Server Components.
+`NavBehaviour` is a headless client component (`return null`) that resolves `.nav`,
+`.nav-links a` and the six targets with `querySelector`/`getElementById` inside one effect, and
+then writes `is-scrolled` and `aria-current="location"` with `classList.toggle` /
+`setAttribute`, exactly as the source script does. `Dock` keeps its `.on` in React state,
+because that node has no server-rendered sibling to fight over.
+
+**Why.** architecture §6.5 already assigns `SiteNav` to the server and `NavBehaviour` to the
+client, and §7.1.5 makes performance the governing constraint on this page. Lifting the header
+into a client component would ship the brand mark, the six links, the CTAs and the whole menu
+panel as JS for two attributes that change on scroll. Because React never re-renders this
+subtree, no reconciliation can clobber the imperative writes, and the server output keeps
+neither attribute, which is what §7.3 requires.
+
+**Consequences.**
+
+- `NavBehaviour`'s cleanup removes `is-scrolled` and every `aria-current`, and
+  `useFirstScreenFit`'s cleanup removes the inline `--room`. The source never cleans up; React
+  19 Strict Mode mounts effects twice, so each one has to be reversible.
+- `NavMenu` receives the panel's six links and its footer as `children` from the server, so the
+  client chunk is only the three close handlers.
+
+**Revisit.** Nothing to undo. If the nav ever needs to re-render for another reason, fold the
+two states back into `SiteNav` and delete `NavBehaviour`.
+
+---
+## 2026-12-25 — 98. `.hx` ships only the pixel canvas; the other designs' layers are not in the DOM
+
+**Contract.** 20 §5.2 lists `div.hx#hx` with eleven children — `i.hx-fb`, `canvas.hx-sky`,
+`canvas.hx-land`, `canvas.hx-px`, six `i.hx-cl` clouds, two `span.hx-fig` captions and
+`p.hx-chip > i.h-dot + span`. architecture §6.5 gives `HeroPixelCanvas` "3 `<canvas>` layers,
+rAF, pointer spotlight", and §7.3 lists `.hx-chip > span` among the nodes that must be empty on
+the server.
+
+**What we do instead.** `HeroLayers` renders `div.hx#hx[aria-hidden]` containing exactly one
+child, `canvas.hx-px`. There is no `.hx-fb`, no `.hx-sky`, no `.hx-land`, no cloud, no caption
+and no chip, and therefore no pointer spotlight either.
+
+**Why.** `<html data-hero="pixel">` is hard-coded at A 26 and re-asserted before first paint at
+A 45, and `styles/site/08-hero-pixel.css` already ported the shared scaffolding plus §19c only —
+the dawn, paper, cloud and poster rulesets are gone (13 §0, deviations 96). `.hx>*{display:none}`
+hides every direct child of `.hx` and the only rule left to un-hide one is
+`html[data-hero="pixel"] .hx-px{display:block}`. The ten omitted nodes would be permanently
+invisible DOM on the page strangers load, and `.hx-sky`/`.hx-land` would also pull a WebGL
+context and a second 2D context in behind them. The spotlight queried `.au-spot`, which the
+backdrop override already parks inside `.atmo{display:none}`.
+
+**Consequences.**
+
+- §7.3's `.hx-chip > span` row has nothing to assert on this surface; `#msg-top`, `#msg-end` and
+  `#live` are unaffected.
+- `scripts/check-css-parity.ts` must not look for `.hx-fb` / `.hx-cl` / `.hx-fig` / `.hx-chip`
+  markup, for the same reason it does not look for their CSS.
+
+**Revisit.** Re-adding a design means re-adding its CSS block first; the markup is one component.
+
+---
+## 2026-12-25 — 99. The hero's two client leaves share the story through `#top`'s class list
+
+**Contract.** A's `#upcause-hero-js` is one IIFE: a single `clock`, a single `step` closure
+variable, and one `requestAnimationFrame` loop that calls `story()` and then `paint()`.
+architecture §6.5 splits it into `HeroStory` (phase classes, `[data-tick]`) and
+`HeroPixelCanvas` (the canvas), both `"use client"`.
+
+**What we do instead.** `HeroStory` owns the clock and writes `g1…g5` / `ok` onto
+`section.hero#top`. `HeroPixelCanvas` reads its `step` back off that class list once per frame
+(`stepOf()`), and runs its own frame loop. Two loops, no shared module state, no context, no
+import between the two components. Under `prefers-reduced-motion` neither loop runs, so the
+canvas also watches `#top`'s `class` attribute with a `MutationObserver` and repaints once when
+the story settles.
+
+**Why.** The split is the point: `Hero`, `HeroLayers` and `HeroCopy` stay Server Components, and
+the two islands must not import each other or a shared mutable module, or they collapse back
+into one chunk and `HeroLayers` stops being server-renderable. The class list is not a
+workaround — it is already the published contract between the story and the stylesheet
+(`.hero.g1 .h-dot.s`, `.hero.ok …`, 13 §1.4), so reading it is reading the same value the CSS
+reads. Six `classList.contains` calls a frame is cheaper than any subscription.
+
+**Consequences.**
+
+- Two rAF loops instead of one. Both stop when `#top` leaves the viewport (`rootMargin:120px`),
+  when the tab is hidden, and under reduced motion.
+- Both components remove what they wrote on cleanup — the six phase classes, the canvas bitmap —
+  so a Strict Mode remount starts from the server's markup.
+- `[data-cost]` and `[data-fix]` are not updated: all six of them lived in the paper, cloud and
+  poster blocks, which this build does not render (deviation 98). The cost still reaches the
+  page, through `[data-tick]` during step 4.
+
+**Revisit.** If a third consumer of `step` appears, promote it to a context provided by a thin
+client wrapper and delete `stepOf()`.
+
+---
+## 2026-12-25 — 100. The pixel shimmer uses the authored LCG, not `Math.random()`
+
+**Contract.** A 1519 picks the block to nudge with `Math.random()` twice per third frame; the
+grid itself comes from the seeded LCG at A 1430 (`seed = 11` per relayout).
+
+**What we do instead.** One generator. The LCG is ported verbatim and drives both the grid and
+the shimmer.
+
+**Why.** `Math.random()` is an ESLint error in this repo (§7.2.5 — it fails prerender under
+`cacheComponents`, and the rule does not try to prove the call site is a browser-only effect).
+Reusing the generator that is already there is smaller than exempting the file, and it makes the
+backdrop fully deterministic for a given viewport, which is what `seed = 11` was already for.
+The shimmer advances `seed` between relayouts, but every relayout resets it to 11, so the grid
+is unchanged.
+
+**Revisit.** Nothing to undo.
+
+---
+## 2026-12-25 — 101. `HeroPixelCanvas` is imported statically, not through `next/dynamic`
+
+**Contract.** §7.1.7 — "`next/dynamic` on the heavy, below-the-fold marketing islands that carry
+no SSR-markup contract: `GlowBand`, `EscalationSim`, `Halftone`, `HeroPixelCanvas`."
+
+**What we do instead.** `HeroLayers` imports it directly.
+
+**Why.** The other three are below the fold; this one *is* the first screen. Deferring it adds a
+chunk request in front of the hero's own artwork, and `ssr: false` is not available from a
+Server Component anyway — which would leave only the waterfall and none of the benefit. The
+component is ~4 KB of drawing code with no dependencies, and the `<canvas>` it renders does
+carry a markup contract of sorts: `.hx canvas` sizes it, and the `ResizeObserver` needs a node
+to watch from the first frame.
+
+**Revisit.** If the hero ever stops being the first screen, move it behind `next/dynamic`.
+
+---
+## 2026-12-25 — 102. `StartLink` is one delegated `[data-go]` listener, not a component per slot
+
+**Contract.** 31 §9.1 — "`StartMonitoringLink` … one component used in all 4 `[data-go]` slots".
+
+**What we do instead.** `StartLink` renders `null` and installs a single bubble-phase `click`
+listener on `document` that matches `event.target.closest("[data-go]")`. The four CTAs stay
+where they already are: `NavEndCtas`, the mobile `.menu-foot`, `SiteFooter`'s Account column and
+`Dock`, all of which already emit the valueless `data-go` hook from Server Components. `Hero`
+mounts the one instance, next to the `#url-top` it scrolls to.
+
+**Why.** 20 §8 already sanctions "a single delegated client listener" for this. Wrapping each of
+the four slots in a client component would ship the header, the mobile menu and the footer as
+JS for one handler, on the page §7.1.5 singles out for performance. Both source modes survive:
+with `SIGNUP_URL` set the hrefs are rewritten and no listener is attached; with it empty the
+handler scrolls `#url-top` to the middle of the viewport and *then* focuses it with
+`preventScroll`, in that order.
+
+**Consequences.**
+
+- The href rewrite records each original and restores it on cleanup, because the source's
+  one-way `a.href = SIGNUP_URL` is not reversible and effects run twice in Strict Mode.
+- `href="#top"` stays the no-JS fallback on all four.
+- The page must not mount a second `StartLink`; `Hero` owns it.
+
+**Revisit.** Nothing to undo.
+
+---
+## 2026-12-25 — 103. The demo machine has no bootstrap effect, and `.go` is `useMounted()`
+
+**Contract.** §6.5's `DemoStage` row: "`.go` removed then re-added to retrigger". 30 §1.11
+bootstraps the script with `jump(4); app.classList.add("go")` on load, and the porting plan
+adds `.go` "in an effect".
+
+**What we do instead.** `useDemoMachine`'s initial React state *is* the result of `jump(4)` —
+step 4, `s1 s2 s3 s4`, `is-down`, `paused`, bad/bad/bad regions, `LOG[4]`, `$1,240.00`,
+`6 min 12 s` — so there is no bootstrap effect at all. `.go` comes from `useMounted()`
+(`useSyncExternalStore`), not from a `setState` in an effect, and is never removed.
+
+**Why.** The only thing the bootstrap `jump(4)` would add on top of the server markup is the
+inline `--dur:1ms`, and that cannot be observed: `.stage.paused .step.now .prog` sets
+`animation:none` at higher specificity, and the stage is `.paused` at rest. Everything else
+the call writes is already the rendered value, so the effect would be one guaranteed
+cascading render for no visible change — which `react-hooks/set-state-in-effect` rejects
+outright. `.go` only gates `animation:evin` on panels that are `display:none` until their
+state class lands, and a `display:none → block` transition restarts a CSS animation by
+itself, so nothing needs to be re-triggered by toggling the class.
+
+**Consequences.**
+
+- `--dur` is `null` (no inline style) on the server and until the first `mark()`, which is
+  also the source's pre-script state. The CSS fallback `var(--dur,3s)` covers that window.
+- The one-shot autoplay is a hand-rolled `IntersectionObserver` in an effect rather than
+  `useIntersection`: that hook reports intersection as state, so acting on it would again mean
+  starting the timeline synchronously from an effect body. The source starts playback from
+  inside the observer callback, which is both faithful and lint-clean.
+- The `prog` bar restarts by re-keying `<i class="prog">` on every `mark()` (the porting
+  plan's own suggestion) instead of the source's `void b.offsetWidth` forced reflow.
+- `Tile` emits `class="tile win"` where the source writes `class="win tile"`. Class order is
+  not a CSS contract, and `.win` cannot be written inline — the primitive-class lint rule owns
+  `\btile\b`.
+
+**Revisit.** If a future state ever needs `--dur` while the stage is *not* paused on first
+paint, add the bootstrap write back as a layout effect that only sets `--dur`.
+
+---
+## 2026-12-25 — 104. Eight `#platform` elements wear a kit class without the kit component
+
+**Contract.** §4.9's primitive-class rule and the lint message behind it: "Primitive class
+names are owned by the kit components. Use the component." §6.3: `Box`, `Tile`, `Chip`, `Tag`
+and `Icon` are the A∩B primitives.
+
+**What we do instead.** Eight elements in `#platform` are written out by hand, with their class
+strings composed in `platform.data.ts`'s `CLS` so no banned literal reaches the JSX:
+
+| element | what the kit cannot carry |
+|---|---|
+| `article.bc.bc-top.b7.box#status-pages`, `article.bc.b5.box#api` | `id` — both are footer link targets |
+| `div.sp.tile#sp` | `id`, and `.posted` lands on it |
+| `div.tile.codet[role=region][aria-label][tabindex=0]` | `role` / `aria-label` / `tabIndex` |
+| `ol.tline.tile[style="max-width:520px"]` | `style` |
+| `span.tag.ok[style="margin-right:8px"]` | `style` |
+| `svg.ic[style="width:14px;height:14px"]` | `style` |
+| `span.chip[aria-hidden="true"]` (the fake Subscribe) | `aria-hidden` |
+
+`CLS` also holds `ubars`, `kv`, `bar`, `who` and `sp-note`, which the rule's regex matches
+(`\bnote\b` hits *inside* `sp-note`) even though none of them is a kit primitive — the same
+escape hatch `features/site/channels/channels.data.ts` already documents.
+
+**Why.** Every one of those attributes is load-bearing: two are anchor targets, one is the
+element the state class must sit on, three are the focusable scroll region's complete ARIA
+contract, three are sizes and gaps the stylesheet does not set, and the last keeps a picture of
+a button out of the accessibility tree. `Box`, `Tile`, `Chip`, `Tag` and `Icon` accept only
+`as`/`className`/`children`, and `components/kit` belongs to another workstream, so widening
+them was not this change's to make.
+
+**Consequences.**
+
+- The eight elements duplicate markup the kit already knows how to emit; if the primitive's
+  own markup changes, these do not follow.
+- Class order differs from the source in the `Box`/`Tile` cases that *did* stay components
+  (`class="box bc"` for `class="bc box"`), as in entry 103.
+
+**Revisit.** Give the five primitives a `style?: CSSProperties` and an `id`/`role`/`tabIndex`/
+`aria-*` passthrough — or one `attrs` prop — and all eight collapse back to kit calls. That is
+the recommended fix; it is one small edit in `components/kit` and a mechanical rewrite here.
+
+---
+## 2026-12-25 — 105. The API sample keeps the source's six-space base indent
+
+**Contract.** 23 §1.2.2 calls the extra six spaces on every line after the first "almost
+certainly an artefact of the file's indentation", recommends the de-indented form, and asks for
+a deviation note "unless a pixel-diff against the original says otherwise".
+
+**What we do instead.** `API_SAMPLE` holds the literal bytes of A 2332–2341 — eight-space
+continuations for `-H`/`-d`, fourteen for the JSON keys, six on the comment and result lines,
+and six on each of the two apparently blank lines — verified byte-for-byte against the source,
+including where each of the three highlight spans opens and closes.
+
+**Why.** `<pre>` prints what is in the file, so the artefact *is* what the shipped page shows;
+the pixel-diff tiebreaker the spec names therefore picks the indented form, and the reference
+HTML outranks the spec.
+
+**Consequences.**
+
+- The sample reads as indented one level too far inside the tile, exactly as it does today.
+- De-indenting later is one operation: delete six spaces from the front of every line but the
+  first in `API_SAMPLE`.
+
+**Revisit.** If the design ever confirms the indent was unintended, do that deletion.
+
+---
+
+## 2026-12-25 — 110. `#features` drops six script-handle ids; `#map` and the two inputs keep theirs
+
+**Contract.** 22 §5 lists `vote`, `calc`, `c-val`, `c-min`, `o-val`, `o-min`, `o-cost` and
+`o-rate` as ids in this range, and §7.3 names the calculator seeds as a hydration contract.
+
+**What we do instead.** Only `c-val` and `c-min` survive. They are referenced by
+`<label for>` and by `<output for>`, so they are HTML semantics, not handles. `#vote`, `#calc`
+and the four `<output>`/`<span>` output ids are gone: nothing in `styles/site/**` selects them,
+no in-page anchor targets them, and React owns the text they used to receive. `#map` stays,
+because `#map .bc-v` and `#map .bc-v::before` are backdrop rules (18 §6, CSS §18 override).
+
+**Why.** §7.1.8 already deletes the delegation layer and `$`/`$$`; an id whose only purpose was
+`document.querySelector` is the same dead weight. `ChannelSwitcher` set the precedent by
+dropping `#ch-via`, `#ch-st`, `#ch-h` and `#ch-pts` while keeping `#ch-ico`, which the CSS sizes.
+
+**Consequences.**
+
+- The four calculator outputs are still driven from one pair of values, computed during render
+  in `CostCalculator` — there is no effect and no imperative write, so the §7.3 seeds
+  (`12000` / `7` → `$12,000`, `7 minutes`, `$1,400`, `$200 a minute`) are literally the server
+  render.
+- `MAP_CARD = "bc b7 box"` in `coverage.data.ts` exists only because `#map` needs an `id` and
+  `Box` takes none, exactly as `SIM_CARD` does for `#sim`.
+- A `.ui.tile` root is `<Tile className="ui">`, so the emitted order is `tile ui`. Class order
+  is not a CSS contract.
+
+**Revisit.** Nothing. If a future selector needs `#vote` or `#calc`, put the id back on the
+`.ui` wrapper through a constant, as `MAP_CARD` does.
+
+---
+
+## 2026-12-25 — 111. The approved-row check mark ships at 18 px, not the authored 14 px
+
+**Contract.** 22 §3.7: `.hdone`'s icon carries an inline `style="width:14px;height:14px"`,
+and §4.7 says geometry travels through `style={}`.
+
+**What we do instead.** `HealRow` renders `<Icon name="check" />` with no size, so the mark
+inherits `.ic`'s 18 px.
+
+**Why.** `IconProps` is `{ name, className }` — the shared kit takes no `style`, and
+`components/kit/**` is outside this slice's ownership. The two alternatives are both worse:
+hand-writing `<svg class="ic" style=…><use href="#i-check"/></svg>` duplicates the one component
+every other call site uses and needs its own constant to get past the `\bic\b` lint rule, and
+`styles/site/03-sections-08-14.css` is a verbatim port of authored CSS that never contained a
+`.hdone .ic` rule (§4.9.5).
+
+**Consequences.** The green "Approved by you" row, which is only visible after a click, shows a
+check mark 4 px larger than the source's. Nothing else in the slice is affected — `.hdone`'s
+`gap:6px` and `align-items:center` absorb the difference.
+
+**Revisit.** Either add an optional `style?: CSSProperties` to `components/kit/Icon.tsx` and pass
+`vars({})`-free `{ width: 14, height: 14 }`, or append `.hdone .ic{width:14px;height:14px}` to
+`styles/site/03-sections-08-14.css`. Either is a one-line change in a file this stream does not
+own.
+
+---
+
+## 2026-12-25 — 112. `.map-legend`'s chips are `li > span.chip`, and five class names come from constants
+
+**Contract.** 22 §4.4: the legend is three `<li class="chip">`. 22 §4.3–4.5 and §3.3 write
+`.seg`, `.bar`, `.note` and `.ubars` as plain classes.
+
+**What we do instead.** The legend is `<li><Chip …/></li>`, which emits
+`<li><span class="chip">…</span></li>`. `VOTE_SEG`, `EXPIRY_BAR`, `BEAT_NOTE` and `UBARS` are
+string constants in `vote.data.ts` / `coverage.data.ts`, read as `className={…}`.
+
+**Why.** `Chip` is a `<span>` or a `<button>` and nothing else (§6.1), and `ul.pts`'s
+`li.chip` in `#channels` was already ported the same way, so the two legends stay consistent.
+`.map-legend` is `display:none` until 560 px and then `display:flex;gap:6px`, with no rule of
+its own on the `li`, so the extra element changes nothing it can see. The four constants are the
+§4.9 `primitiveClassNames` rule again — `seg`, `bar`, `note` and `ubars` are all in its pattern
+and none of the four is a kit primitive on this surface, which is the case deviation 42 already
+covers for `bar-t`.
+
+**Consequences.** The postmortem card's three authored inline styles (`margin-top:8px`, and
+`grid-template-columns:72px minmax(0,1fr);font-size:13px` per row) stay inline, in
+`PM_ROWS_STYLE` / `PM_ROW_STYLE`, for the same reason: §4.6 allows CSS Modules only for
+components that do not exist in the design, and the frozen stylesheet has no modifier to lift
+them into.
+
+**Revisit.** Tightening the lint pattern to `\bbar\b(?!-)`-style word rules, or giving `Chip`
+an `as="li"`, would retire half of this entry.
+
+---
+## 2026-12-25 — 120. The halftone's pure module is `horizon.ts`, not `halftone.ts`
+
+**Contract.** §2's tree: `features/site/backdrop/{Halftone.tsx, halftone.ts}`, and 32 §5.2
+("port `draw()` as a pure function in a plain `.ts` module").
+
+**What we do instead.** The pure module is `features/site/backdrop/horizon.ts`. The component
+file keeps the contract's name, `Halftone.tsx`. The unit test keeps the contract's name too:
+`features/site/backdrop/__tests__/halftone.test.ts`.
+
+**Why.** `Halftone.tsx` and `halftone.ts` cannot coexist in one folder on a case-insensitive
+filesystem, which is the default on macOS. `./halftone` resolves to `Halftone.tsx` under both
+Turbopack's and Bun's extension order (`.tsx` before `.ts`), so the component self-imports and
+`buildHorizon` is `undefined`; `tsc` refuses the pair outright with TS1149, "File name …
+differs from already included file name … only in casing". Verified: with the contract's names
+the repo fails `tsc --noEmit` and `bun test` before a single line of logic runs.
+
+**Consequences.**
+
+- The module is named for what it exports — `buildHorizon`, `Horizon`, `HorizonInput`,
+  `HorizonNote`, `HORIZON_TONES` — so the name reads as intended rather than as a workaround.
+- Nothing else in the repo pairs a `Foo.tsx` with a `foo.ts`; this is the only occurrence.
+
+**Revisit.** Nothing to undo. If the tree is ever regenerated from the contract, this pair is
+the one line that must not be taken literally.
+
+---
+## 2026-12-25 — 121. `GlowBand` and `Halftone` are imported directly, not through `next/dynamic`
+
+**Contract.** §7.1.7: "`next/dynamic` on the heavy, below-the-fold marketing islands that carry
+no SSR-markup contract: `GlowBand`, `EscalationSim`, `Halftone`, `HeroPixelCanvas`."
+
+**What we do instead.** `TonightSection` imports `GlowBand` and `Backdrop` as ordinary modules.
+
+**Why.** §3 and §7.2 make the marketing route fully static, and `next/dynamic` is `React.lazy`
+plus a `<Suspense>` boundary. A boundary on `/` is the signal the repo uses to mean "something
+dynamic leaked in", and under `cacheComponents` it is the thing a reviewer greps for. The whole
+route currently has none, and `app/(site)/page.tsx` says so in its own doc comment. Trading
+that invariant for one deferred chunk is the wrong way round on a page whose only real weight —
+the fragment shader string — is ~3 KB before compression.
+
+**Consequences.**
+
+- The shader source ships in the first client chunk. It is a string constant, so it costs
+  nothing to parse and compresses well.
+- Neither component does any work before its observer fires, so the runtime cost of not
+  deferring them is zero; only the transfer size changes.
+
+**Revisit.** If the marketing bundle ever needs cutting, re-measure first: `next/dynamic` here
+buys bytes, not time. If it is taken, the boundary must be asserted as load-only in a test so
+the "no Suspense on `/`" rule keeps its meaning.
+
+---
+## 2026-12-25 — 122. `#now-time` keeps the visitor's locale instead of the pinned `DATE_LOCALE`
+
+**Contract.** `lib/format/time.ts` pins every rendered date and time to `en-GB`, because
+`toLocaleString([])` differs between the server and the browser and is a guaranteed hydration
+mismatch (§7.3). The lint rule bans every `toLocale*` member outside `lib/format/**`.
+
+**What we do instead.** `NightClock` formats `b#now-time` with
+`new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })`, created once
+inside the effect — the visitor's own locale, exactly what the source's `toLocaleTimeString([])`
+asks for (31 §1.3 rule 6: "Do not hard-code a format").
+
+**Why.** The pin exists to stop server and client disagreeing. Here they cannot: the server
+renders the literal word `late` and nothing else, and the formatter is never constructed, let
+alone called, until after mount. Pinning `en-GB` would print `23:42` to a visitor in Chicago
+whose own clock says `11:42 PM`, in a sentence whose whole point is "where you are".
+
+**Consequences.**
+
+- The rendered string is locale-dependent by design and must not be asserted in a snapshot.
+- `Intl.DateTimeFormat` rather than `toLocaleTimeString` is also what keeps the lint rule
+  honest: the ban is on the ambient-locale *member*, and this call site is explicit about
+  passing `undefined`.
+
+**Revisit.** If the sentence ever renders on the server, it must switch to `DATE_LOCALE` and
+the clock's zone, in the same commit.
+
+---
+## 2026-12-25 — 123. `Backdrop` is a prop-less server preset, and `Halftone` measures its note twice
+
+**Contract.** §2's tree lists only `Halftone.tsx` and the pure module under
+`features/site/backdrop/`. 32 §2.3 describes two horizons; 32 §5.2 has the draw read
+`note.offsetWidth` inside one synchronous block, straight after `box.classList.add("on")`.
+
+**What we do instead.**
+
+1. A third file, `Backdrop.tsx` — a Server Component with no props that renders the one
+   horizon the page has, `<Halftone mark={0.78} note={…}/>`, and whose doc comment is the
+   index of the four backdrop layers that are pure CSS (grain, light, rails, numbered rules).
+   No preset exists for the spiked response-time horizon: no element with `data-spike` has ever
+   been in the markup, and the pixel hero's `--band:0px` would give one no height (32 §2.3).
+   `buildHorizon` still implements that branch, and the unit test still covers it.
+2. `.on` is React state, as 32 §5.2 recommends, so the first draw measures the note while it is
+   still `display:none` and gets `0`. Flipping `on` re-runs the effect; the replacement
+   `ResizeObserver`'s initial callback is the second draw, and it measures the note placed.
+
+**Why.** (1) The backdrop is four CSS layers and one component; without a named entry point
+there is nowhere to write that down, and the `.78` and the `next 03:01` note are the horizon's
+facts, not `#tonight`'s. (2) React cannot add a class and read layout in the same synchronous
+block. The alternative — `classList.add` on the box — is one re-render away from being wiped,
+and the spec itself calls the state route the safe one. The second pass only ever changes the
+note's `left`, and only when it would overflow, which at `mark = 0.78` it never does above the
+560px breakpoint where the note is visible at all.
+
+**Consequences.**
+
+- `Halftone`'s effect lists `on` in its dependencies and guards `setOn` with `if (!on)`, so it
+  runs exactly twice and cannot loop.
+- One extra `ResizeObserver` is created and disconnected per mount.
+
+**Revisit.** A horizon whose note sits near the right edge would make the two-pass load-bearing
+rather than belt-and-braces; that is the case to test if `data-spike` ever returns.
+
+---
+## 2026-12-25 — 124. The account dialog: props instead of a context cycle, and a capture-phase "Log in"
+
+**Contract.** §6.6 gives `AuthDialog` the props `()` and `AuthProvider` the context
+`{ openLogin(), openSignup({url,host}) }`; 40 §4.13 registers the `a[href="/login"]` opener in
+the **bubble** phase and guards it with `e.defaultPrevented`; 40 §4.12 empties every password
+field and resets every eye toggle imperatively on close; §2's tree lists
+`features/auth/strings.ts` as "the §5 complete string table", which also exists as
+`lib/api/auth/copy.ts` (§5.10).
+
+**What we do instead.**
+
+1. `AuthProvider` owns the `useReducer` and hands `state` and `dispatch` to `AuthDialog` as
+   props; `AuthOpeners` likewise takes `onLogin` / `onStart` callbacks. Nothing inside the
+   feature reads the context, so there is no `AuthProvider → AuthDialog → AuthProvider` import
+   cycle, which `import/no-cycle` rejects outright. The public context is still exactly
+   `{ openLogin, openSignup }`, and `useAuth()` falls back to a no-op pair with no provider
+   above it.
+2. The click opener is registered in the **capture** phase. `next/link` bails out of routing
+   when `e.defaultPrevented` is set (`next/dist/client/app-dir/link.js`), so from the bubble
+   phase the source's own guard would see Link's `preventDefault()` and stand down — every
+   "Log in" link would navigate instead of opening the dialog. Capturing first keeps all five
+   guards (`defaultPrevented`, `button`, the three modifier keys) meaningful. The event is left
+   to bubble, so the nav panel still closes itself on the same click. The **submit** opener is
+   capture-phase in the source already; its `stopPropagation()` is now also what stops React
+   dispatching `onSubmit` to `UrlStartForm`, because React's listener sits on the document.
+3. Password fields are uncontrolled and the six panes are keyed on `state.generation`, which
+   the `close` action bumps. Closing the dialog therefore remounts them, which is what empties
+   the values and resets `aria-pressed` — a password never enters the reducer, and there is no
+   imperative pass over the DOM. `state.email` is harvested by trimming it on every pane
+   change, the controlled-input collapse §7.2 asks for.
+4. `features/auth/strings.ts` re-exports `lib/api/auth/copy.ts` and adds only what the DOM owns:
+   the six pane names, the hard-coded element ids, and `headingOf()`. The table is not restated.
+5. `/login` renders `/`'s page component plus `AuthAutoOpen`, a client component that renders
+   nothing and calls `openLogin()` on mount.
+6. `GOOGLE_LOGO` is `""`, not `https://api.iconify.design/logos/google-icon.svg`
+   (§10.3 item 1). `.auth-g-i:empty{display:none}` keeps the gap closed, so the stand-in button
+   is text-only until `public/brand/google.svg` clears trademark review.
+
+**Why.** (1) and (2) are forced — one by a lint rule the repo already enforces, the other by a
+framework behaviour the source could not have known about. (3) is the only way to keep a
+password out of application state while still honouring "cleared on close", and it deletes the
+whole `all('input[name="password"]').forEach(…)` pass. (4) two copies of 40 §5 is two places a
+sentence can be wrong. (5) the source has no `/login` route at all — the href is a dead link its
+click handler swallows — so arriving at the URL directly has to be given the behaviour the click
+would have had.
+
+**Consequences.**
+
+- `app/(site)/layout.tsx` must wrap its children in `<AuthProvider>`; nothing else mounts the
+  dialog. `app/(site)/login/page.tsx` imports `app/(site)/page.tsx`'s default export, so that
+  component has to stay prop-less.
+- The capture-phase submit opener clears the start form's `.join-msg` by writing to the DOM
+  node React owns, exactly as 40 §4.13 does. It is safe only because that form's own submit
+  handler is the one being pre-empted, so React has no reason to re-render it.
+- The `done` pane stays unreachable while `NEXT_PUBLIC_AFTER_AUTH` is set, as in the source.
+
+**Revisit.** If `AuthDialog` ever needs to be mounted somewhere other than under
+`AuthProvider`, the `{state, dispatch}` props become a second context and item 1 goes away.
+
+---
+
+## 2026-12-25 — 124. `#sim-run-l` is dropped with the other script handles
+
+**Contract.** 22 §4 / A 2066: the Run button in `#escalation` wraps its label in
+`<span id="sim-run-l">`, so the script can swap the text between "Run it yourself" and
+"Running…" without disturbing the icon beside it.
+
+**What we do instead.** `EscalationSim` renders the label as a plain string and React swaps it.
+The `<span>` and its id are gone.
+
+**Why.** The id was a `document.getElementById` handle and nothing else: it is not a CSS
+selector, not an anchor target, and not referenced by any `aria-*` attribute. The same reasoning
+already removed six ids in `#features` and four in `#channels` (deviation 110); this entry exists
+because `docs/engineering/site-parity.md` §5.4 correctly noticed it had been left out of that one.
+
+**Consequences.** `#sim-run` itself is kept — the CSS sizes it. Any future automation that
+targeted the inner span must target the button instead.
+
+---

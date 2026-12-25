@@ -1,0 +1,229 @@
+/* styles/site/02-sections-03-07.css — layer(upc.section), applied by the @import in
+   styles/site/index.css. Verbatim port of temp/index.html ("A") lines 163–385: §3 Top bar,
+   §4 Hero, §5 The demo, §6 Two phones at 3:01, §7 Cards with a product screen in them.
+
+   Two stretches of §3 are NOT repeated here because styles/primitives.css already ships them
+   byte-identically (00 §6.3, the A∩B set):
+     A 166–172  .brand · .mark · .mark svg · .mark-u · .mark-hat · .brand:hover .mark-hat · .word
+     A 177–180  .theme · .theme:hover · .theme .ic · the .t-sun / .t-moon attribute switch
+   One declaration of A 177 has no shared counterpart: primitives.css groups `.theme,.iconb,.x`
+   from B, and B's grouped rule has no transition. A's standalone `.theme` does. It is restored
+   below, in A's own source position, so hovering the site's theme button still eases.
+
+   `.micro` (A 197) stays in §4 where A declares it, not in 01-base.css: nothing else on this
+   surface declares it, so the layer makes no difference and source order is the contract. */
+
+/* ===== 3. Top bar ===== */
+.nav{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--ol)}
+.nav-in{position:relative;display:flex;align-items:center;gap:28px;width:min(100% - 40px,1160px);height:60px;margin-inline:auto}
+.nav-links{display:flex;gap:2px}
+.nav-links a{padding:6px 10px;border-radius:var(--r2);color:var(--t3);font-size:14px;text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--t1)}
+.nav-end{display:flex;align-items:center;gap:8px;margin-left:auto}
+/* A 177, the one declaration primitives.css cannot carry — see the header above */
+.theme{transition:background-color .2s}
+html:not(.js) .theme{display:none}
+.menu{display:none}
+.menu summary{list-style:none;cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.m-close,.menu[open] .m-open{display:none}
+.menu[open] .m-close{display:inline}
+.menu-panel{position:absolute;left:0;right:0;top:calc(100% + 8px);display:grid;padding:8px;border-radius:var(--r4);background:var(--float);box-shadow:var(--float-sh)}
+.menu-panel a{padding:12px 14px;border-radius:var(--r2);color:var(--t1);font-size:16px;text-decoration:none}
+.menu-panel a:hover{background:var(--s3)}
+
+/* ===== 4. Hero: promise + URL only =====
+   Charts, phones, timeline and incident UI live in later sections — do not repeat them here. */
+.hero{padding-top:clamp(56px,8vw,104px)}
+.hero-copy{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+.hero .lede{max-width:620px;margin-top:22px}
+.hero .join{margin-top:32px}
+.micro{font-size:13.5px;color:var(--t4)}
+.micro a{color:var(--t2);text-underline-offset:3px}
+
+/* ===== 5. The demo: one product window =====
+   A row of six moments across the top, then the monitor on the left and the incident on the right. */
+.stage{scroll-margin-top:84px}
+.win{border-radius:var(--r4);overflow:hidden}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 10px 0;border-bottom:1px solid rgba(var(--ink),.09)}
+.step{position:relative;display:flex;flex-direction:column;gap:2px;width:100%;height:100%;padding:38px 12px 16px 14px;border:0;border-radius:var(--r2);background:transparent;text-align:left;cursor:pointer}
+.step::before{content:"";position:absolute;left:14px;top:14px;z-index:2;width:10px;height:10px;border-radius:50%;background:var(--tile);box-shadow:inset 0 0 0 1.5px var(--t4);transition:background-color .3s,box-shadow .3s}
+.step::after,.prog{content:"";position:absolute;left:30px;right:-8px;top:18px;height:2px;border-radius:2px}
+.step::after{background:var(--ol2)}
+.steps li:last-child .step::after,.steps li:last-child .prog{display:none}
+.prog{z-index:1;background:var(--t1);transform:scaleX(0);transform-origin:0 50%}
+.step.past::before{background:var(--t3);box-shadow:none}
+.step.past .prog{transform:scaleX(1);background:var(--t3)}
+.step.now::before{background:var(--t1);box-shadow:0 0 0 4px rgba(var(--ink),.16)}
+.step.now .prog{animation:prog var(--dur,3s) linear forwards}
+.stage.paused .step.now .prog{animation:none;transform:scaleX(1)}
+.sn{font:11.5px var(--mono);color:var(--t4)}
+.stt{font-size:15px;font-weight:500;color:var(--t3);transition:color .2s}
+.sd{font-size:12.5px;line-height:1.4;color:var(--t4)}
+.step:hover .stt,.step.now .stt,.step.past .stt{color:var(--t1)}
+.app{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);font-size:13px;line-height:1.45;color:var(--t3);text-align:left}
+.main,.side{display:flex;flex-direction:column;min-width:0;padding:24px 26px}
+.main{gap:18px}
+.side{border-left:1px solid rgba(var(--ink),.09)}
+.m-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.m-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.m-name{margin-right:4px;font-size:17px;font-weight:500;letter-spacing:-.02em;color:var(--t1)}
+.status{display:grid;justify-items:end}
+.status .tag{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .2s}
+.status .tag.on{opacity:1;visibility:visible}
+.row-b{display:flex;justify-content:space-between;gap:12px}
+.plot{position:relative;height:124px;margin-top:10px}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gl{fill:none;stroke:var(--ol2);vector-effect:non-scaling-stroke}
+.ln,.lnb{fill:none;stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ln{stroke:var(--up)} .lnb{stroke:var(--down)}
+.ar{fill:rgba(var(--upc),.1)} .arb{fill:rgba(var(--downc),.14)}
+.deploy{position:absolute;left:90%;top:0;bottom:0;border-left:1px dashed var(--t3);opacity:0;transition:opacity .3s}
+.deploy b{position:absolute;right:7px;top:2px;padding:2px 6px;border-radius:5px;background:var(--s4);font:500 10.5px var(--mono);color:var(--t1);white-space:nowrap}
+.axis-row{display:flex;justify-content:space-between;margin-top:6px;font:10.5px var(--mono);color:var(--t4)}
+.rg{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;height:36px;border-top:1px solid rgba(var(--ink),.08)}
+.regions .row-b{padding-bottom:8px}
+.rc{font:12px var(--mono);color:var(--t1)}
+.rv{display:grid;justify-items:end;font:12px var(--mono);font-variant-numeric:tabular-nums}
+.v{grid-area:1/1;display:inline-flex;gap:10px;opacity:0;visibility:hidden;transition:opacity .2s}
+.v.on{opacity:1;visibility:visible}
+.v i{min-width:64px;font-style:normal;text-align:right;color:var(--t4)}
+.logline{display:flex;align-items:baseline;gap:12px;margin-top:auto;padding:10px 12px;border-radius:var(--r2);background:rgba(var(--ink),.05);color:var(--t2)}
+.logline .mono{flex:none;color:var(--t4)}
+.p-empty,.p-susp{flex:1;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:24px 0;text-align:center;color:var(--t4)}
+.p-empty{display:flex}
+.p-empty strong,.p-susp strong{font-size:14px;font-weight:500;color:var(--t1)}
+.p-susp .spin{width:22px;height:22px;margin-bottom:10px;border-top-color:var(--warn)}
+.p-inc{flex:1;flex-direction:column}
+.inc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:16px}
+.inc-id{font-weight:500;color:var(--t1)}
+.ans{padding:16px 0;border-top:1px solid rgba(var(--ink),.09)}
+.ans:last-child{padding-bottom:0}
+.ans-l{margin-bottom:8px;font-size:12px;color:var(--t4)}
+.ans-big{font-size:16.5px;line-height:1.4;letter-spacing:-.012em;color:var(--t1)}
+.ans-s{font-size:12.5px;color:var(--t4)}
+.ans-w{display:flex;align-items:center;gap:10px;min-height:32px}
+.ev{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.cost-n{font-size:36px;line-height:1.05;letter-spacing:-.045em;font-weight:500;color:var(--down);font-variant-numeric:tabular-nums}
+.fix-go{flex-direction:column;align-items:flex-start;gap:10px}
+.pm-row{align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--t3)}
+/* The Roll back button asks for attention three times, then rests */
+.pulse::before{content:"";position:absolute;inset:0;border-radius:inherit;animation:ring 1.6s ease-out 3}
+/* What each step of the incident shows and hides */
+.p-susp,.p-inc,.why-done,.fix-sent,.fix-go,.fix-run,.fix-done,.pm-row,.done-only,.tail-bad,.tail-fix{display:none}
+.demo.s1 .p-empty{display:none}
+.demo.s1:not(.s2) .p-susp{display:flex}
+.demo.s2 .p-inc{display:flex}
+.demo.s3 .why-wait{display:none}
+.demo.s3 .why-done{display:block}
+.demo.s4 .fix-wait{display:none}
+.demo.sent .fix-sent{display:flex}
+.demo.s4:not(.s5):not(.fixing):not(.sent) .fix-go{display:flex}
+.demo.fixing .fix-run{display:flex}
+.demo.s5 .fix-done{display:block}
+.demo.s6 .pm-row{display:flex}
+.demo.s5 .done-only{display:inline}
+.demo.s5 .open-only{display:none}
+.demo.s5 .cost-n{color:var(--t1)}
+.demo.s1 .tail-ok{display:none}
+.demo.s1:not(.s5) .tail-bad{display:inline}
+.demo.s5 .tail-fix{display:inline}
+.demo.s3 .deploy{opacity:1}
+.demo.go .why-done,.demo.go .fix-sent,.demo.go .fix-go,.demo.go .fix-done,.demo.go .p-susp,.demo.go .p-inc{animation:evin .4s var(--ease) backwards}
+.demo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:16px}
+html:not(.js) #toggle{display:none}
+
+/* ===== 6. Two phones at 3:01 =====
+   Every size inside a phone is a multiple of --s, so one number scales the whole device.
+   On wide screens everything in .cmp is placed by exact pixels, so the four lines land on the
+   rows of the alert they talk about. These are the phones of the dark theme, which fade out
+   at the bottom. The light theme draws whole handsets instead: see section 17. */
+.cmp{position:relative;width:1000px;max-width:100%;margin:clamp(36px,5vw,64px) auto 0}
+.duo{position:relative;width:700px;height:724px;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.tagl{position:absolute;z-index:1;display:grid;gap:1px;font-size:14.5px;line-height:1.45;color:var(--t3);text-align:left;white-space:nowrap}
+.tagl b{font-size:15px;font-weight:500;color:var(--t1)}
+.tl-back{left:66px;top:80px}
+.tl-front{left:354px;top:8px}
+.pp{position:absolute}
+.pp-back{--s:.86px;left:50px;top:148px;transform:rotate(-7deg)}
+.pp-front{--s:1px;right:0;top:64px}
+.phone,.pv-dev{--up:#3dd68c;--upc:61,214,140;--warn:#ffc53d;--warnc:255,197,61}
+.phone{width:calc(var(--s)*380);padding:calc(var(--s)*3);border-radius:calc(var(--s)*66);background:linear-gradient(140deg,#808187 0%,#3a3b40 14%,#1b1c1f 38%,#141517 62%,#34353a 86%,#6e6f75 100%);box-shadow:0 0 0 1px rgba(0,0,0,.75),0 30px 60px -22px var(--ph-sh);font-family:var(--ios)}
+.pp-front .phone{box-shadow:0 0 0 1px rgba(0,0,0,.75),-36px 28px 70px -20px var(--ph-sh)}
+.pp-back .phone{filter:brightness(.72)}
+.bezel{padding:calc(var(--s)*9);border-radius:calc(var(--s)*63);background:#000}
+.screen{position:relative;height:calc(var(--s)*770);border-radius:calc(var(--s)*54);background:radial-gradient(90% 46% at 50% -6%,rgba(255,255,255,.2),rgba(255,255,255,0) 70%),radial-gradient(70% 40% at 100% 62%,rgba(255,255,255,.06),rgba(255,255,255,0) 70%),linear-gradient(180deg,#1b1c20 0%,#0b0b0d 55%,#050506 100%);color:#fff;overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 26%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 0 calc(var(--s)*14) rgba(0,0,0,.55);pointer-events:none}
+.island{position:absolute;left:50%;top:calc(var(--s)*10);z-index:4;width:calc(var(--s)*110);height:calc(var(--s)*32);transform:translateX(-50%);border-radius:999px;background:#000}
+.sb{display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--s)*5);height:calc(var(--s)*48);padding-right:calc(var(--s)*28)}
+.sb svg{width:auto;height:calc(var(--s)*10.5);fill:#fff}
+.lk{margin-top:calc(var(--s)*28);text-align:center}
+.lk-date{font-size:calc(var(--s)*19);font-weight:600;line-height:1.25;color:rgba(255,255,255,.9)}
+.lk-time{font-family:ui-rounded,"SF Pro Rounded",var(--ios);font-size:calc(var(--s)*94);font-weight:700;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.nts{position:relative;z-index:2;display:grid;gap:calc(var(--s)*7);margin-top:calc(var(--s)*30);padding:0 calc(var(--s)*8)}
+.nt{display:grid;grid-template-columns:calc(var(--s)*36) minmax(0,1fr);gap:calc(var(--s)*10);padding:calc(var(--s)*12) calc(var(--s)*14) calc(var(--s)*13) calc(var(--s)*12);border-radius:calc(var(--s)*22);background:rgba(52,52,56,.78);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);text-align:left}
+.nt-ic{width:calc(var(--s)*36);height:calc(var(--s)*36);border-radius:calc(var(--s)*9);background:linear-gradient(180deg,#6b6d75,#4c4e55);overflow:hidden}
+.nt-ic svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.nt-ic.us{background:#08090a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.nt-ic.us svg{stroke-width:6.5}
+.nt-ic .u{stroke:#f4f5f6}
+.nt-ic .hat{stroke:var(--up)}
+.nt-h{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--s)*8);font-size:calc(var(--s)*14);font-weight:600;line-height:1.35;white-space:nowrap}
+.nt-h span{flex:none;font-size:calc(var(--s)*12);font-weight:400;color:rgba(255,255,255,.5)}
+.nt-b{font-size:calc(var(--s)*14);line-height:1.36;color:rgba(255,255,255,.9)}
+.nt-b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pacts{display:grid;border-radius:calc(var(--s)*18);background:rgba(52,52,56,.78);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);overflow:hidden}
+.pacts span{display:flex;align-items:center;justify-content:space-between;height:calc(var(--s)*46);padding:0 calc(var(--s)*16);font-size:calc(var(--s)*14.5)}
+.pacts span+span{border-top:.5px solid rgba(255,255,255,.14)}
+.pacts svg{width:calc(var(--s)*17);height:calc(var(--s)*17);fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.is-open::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.38)}
+.is-open .lk,.is-open .sb{filter:blur(calc(var(--s)*6));opacity:.55}
+.is-open .nt,.is-open .pacts{background:rgba(44,44,48,.94)}
+/* Hardware and lock-screen parts that only the light theme draws (section 17): the side
+   buttons, the lock-screen controls and the home bar. In the dark theme they stay hidden. */
+.hw,.lk-foot,.home{display:none}
+/* The four questions, each tied by a thin line to the row that answers it */
+.wires{position:absolute;left:680px;top:64px;z-index:2;width:110px;height:480px;overflow:visible;fill:none;stroke:var(--t4);stroke-width:1}
+.wires circle{fill:var(--t1);stroke:none}
+.calls{position:absolute;left:800px;top:64px;width:200px;height:480px;text-align:left}
+.calls li{position:absolute;left:0;display:grid}
+.calls b{font-size:15px;font-weight:500;line-height:20px;color:var(--t1)}
+.calls span{font-size:13.5px;line-height:1.4;color:var(--t3)}
+.calls li:nth-child(1){top:226px}
+.calls li:nth-child(2){top:285px}
+.calls li:nth-child(3){top:338px}
+.calls li:nth-child(4){top:394px}
+
+/* ===== 7. Cards with a product screen in them =====
+   .bc is one card. .bc-v is the quiet area that holds the screen, .bc-t is the text.
+   .bc-top puts the text first. */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.bc{grid-column:span 4;display:flex;flex-direction:column;min-width:0;overflow:hidden;scroll-margin-top:84px}
+.b5{grid-column:span 5} .b7{grid-column:span 7} .b12{grid-column:span 12} .r2{grid-row:span 2}
+.bc-v{flex:1;display:grid;align-content:center;justify-items:center;min-width:0;min-height:236px;padding:28px 24px;background:var(--well)}
+.bc-v>*{min-width:0}
+.bc-t{padding:22px 26px 26px;border-top:1px solid var(--ol)}
+.bc-t h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.bc-t h3 .ic{width:20px;height:20px}
+.bc-t p{margin-top:6px;font-size:15px;line-height:1.55;color:var(--t3)}
+.bc-t a{color:var(--t1);text-underline-offset:3px}
+.bc-t .ticks{margin-top:14px}
+.bc-top .bc-t{order:-1;border-top:0;border-bottom:1px solid var(--ol)}
+.pan{width:100%;max-width:380px;padding:14px 16px;font-size:13px;line-height:1.45;color:var(--t2);text-align:left}
+.pan-h{font-size:14px;font-weight:500;color:var(--t1)}
+.note{margin-top:12px;padding:8px 10px;border-radius:var(--r2);background:rgba(var(--ink),.05);font-size:12.5px;color:var(--t3)}
+.bar{height:6px;margin:8px 0 14px;border-radius:3px;background:var(--s4);overflow:hidden}
+.bar:last-child{margin-bottom:2px}
+.bar i{display:block;width:var(--w);height:100%;border-radius:3px;background:var(--up)}
+.kv>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(var(--ink),.09)}
+.kv dt{color:var(--t4)}
+.kv dd{color:var(--t1);font-variant-numeric:tabular-nums}
+/* A list of timed events with a dot in front of each */
+.tline{display:grid;width:100%;max-width:440px;padding:4px 16px;font-size:13.5px;line-height:1.45;color:var(--t2);text-align:left}
+.tline li{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:12px 0 12px 18px}
+.tline li+li{border-top:1px solid rgba(var(--ink),.09)}
+.tline li::before{content:"";position:absolute;left:0;top:18px;width:7px;height:7px;border-radius:50%;background:var(--up)}
+.tline li.late::before{background:var(--warn)}
+.tline li.quiet::before{background:var(--ol2)}
+.tline time{padding-top:2px;font:12px var(--mono);color:var(--t4)}
+.tline b{display:block;font-weight:500;color:var(--t1)}

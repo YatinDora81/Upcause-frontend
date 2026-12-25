@@ -1,0 +1,157 @@
+/* styles/site/07-backdrop-override.css — layer(upc.backdrop), applied by the @import in
+   styles/site/index.css. Verbatim port of the <style id="upcause-backdrop"> block,
+   temp/index.html ("A") lines 901–1034: the fixed sky, the glass bars, the hero atmosphere, the
+   demo halo, the phone light, the channel pulse, the escalation alarm, the heading flares, the
+   card highlights and the end band.
+
+   upc.backdrop sits after upc.section in the @layer statement, which is exactly what this block
+   is: the document's own last-word override of the sheet above it. That is why `.box`,
+   `.bc-v`, `.hero`, `.end`, `.sec`, `main`, `.cmp::before` and `.nav` are all re-declared here.
+
+   Six @keyframes authored inside this block are NOT here — they live, unlayered and unhashed, in
+   styles/keyframes.css (css-contract §2), which is also where `.hc` reaches for `hp-bob`:
+
+     A  935  @keyframes dawn            A  961  @keyframes twinkle
+     A  955  @keyframes au-a            A  992  @keyframes travel
+     A  956  @keyframes au-b            A 1000  @keyframes alarm
+     A  957  @keyframes au-c
+
+   Source quirks that stay, because this is a port and not a fix (css-contract §5.3):
+     · `.atmo{…;display:none}` (A 944) — the hero aurora is built but never shown; the script at
+       A 1238 sets `const sky = null`, so nothing is ever inserted. Every `.au-*` rule under it
+       is dead with it, and all of them are ported anyway.
+     · `.box{box-shadow:inset 0 1px 0 var(--hl)}` (A 1013) is deliberately duplicated with
+       styles/app/01-base.css (B 87). Each sheet stays faithful to its own source.
+     · `background:transparent!important` on `.hero` (A 1030) keeps its `!important`.
+     · `--land` (A 907/919) is a FOUR-component list, consumed as `rgba(var(--land))` with no
+       extra alpha. It is deliberately absent from @theme (css-contract §3).
+
+   The two `--grain2` data URIs are byte-exact; `%23g` and `%25` must stay escaped. */
+
+/* 1. Tokens. Each theme has its own palette: --au1 to --au4 colour the sky, --rim the horizon,
+   --g-up / --g-down / --g-warn the status glows. Turn --fa, --au-o and --led-o up or down to taste. */
+:root{
+  --bgc:10,10,10; --sky:#06080c;
+  --au1:61,214,140; --au2:36,206,196; --au3:90,170,220; --au4:40,160,120;
+  --g-up:61,214,140; --g-down:255,99,105; --g-warn:255,197,61;
+  --rim:150,255,212; --land:0,0,0,.42; --dawn:255,138,96;
+  --screen:150,205,255; --screen-a:.15;
+  --spot:190,255,225; --spot-a:.09;
+  --lamp:205,225,255; --lamp-a:.11;
+  --fa:.1; --au-o:.48; --led-o:.75;
+  --wl:rgba(255,255,255,.035); --hl:rgba(255,255,255,.05);
+  --grain2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .5 0 0 0 -.27'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+html[data-theme="light"]{
+  --bgc:245,245,244; --sky:#fcfbf8;
+  --au1:96,206,156; --au2:110,178,255; --au3:255,160,120; --au4:70,180,140;
+  --g-up:70,200,140; --g-down:240,90,90; --g-warn:255,170,50;
+  --rim:255,148,82; --land:255,255,255,.55; --dawn:255,178,122;
+  --screen:255,255,255; --screen-a:.85;
+  --spot:96,206,156; --spot-a:.2;
+  --lamp:255,196,130; --lamp-a:.3;
+  --fa:.22; --au-o:.5; --led-o:.45;
+  --wl:rgba(255,255,255,.75); --hl:rgba(255,255,255,.9);
+  --grain2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .07 0 0 0 0 .06 -.42 0 0 0 .19'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* 2. The sky behind the whole page: grain, two faint colour fields and a deeper top.
+   It is fixed, so scrolling never repaints it. The dawn layer rises as you reach the end. */
+body{background:transparent}
+/* One continuous sky: deeper top, soft green corners, grain — hero and body both sit on this */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--grain2) 0 0/220px 220px,radial-gradient(58% 48% at 50% -6%,rgba(255,255,255,.045),transparent 62%),radial-gradient(50% 42% at 8% -2%,rgba(var(--au1),var(--fa)),transparent 70%),radial-gradient(46% 40% at 96% 4%,rgba(var(--au2),calc(var(--fa) * .85)),transparent 70%),linear-gradient(180deg,var(--sky),var(--bg) 55%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(75% 45% at 50% 112%,rgba(var(--dawn),.2),rgba(var(--au4),.05) 45%,transparent 72%)}
+@supports (animation-timeline:scroll()){body::after{animation:dawn linear both;animation-timeline:scroll(root block)}}
+/* Glass bars, so the light shows through them */
+.nav{background:rgba(var(--bgc),.7);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
+.dock{background:rgba(var(--bgc),.78);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
+main{position:relative;z-index:0}
+
+/* 3. Hero shares the page sky (body::before). No second surface, no aurora, no horizon strip. */
+.hero{position:relative;--hz:0px;padding-bottom:clamp(48px,7vw,88px);background:transparent}
+html:not(.js) .hero{background:transparent}
+.atmo{position:absolute;left:0;right:0;top:-61px;bottom:-140px;--spill:140px;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+.atmo::after{content:"";position:absolute;inset:0;background:var(--grain2) 0 0/220px 220px;opacity:.8;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.au-sky,.au-led{position:absolute;left:0;right:0;top:0}
+.au-sky{height:min(80%,820px);-webkit-mask-image:radial-gradient(75% 92% at 50% 0%,#000 25%,transparent 75%);mask-image:radial-gradient(75% 92% at 50% 0%,#000 25%,transparent 75%)}
+.au-led{height:min(72%,720px);opacity:var(--led-o);-webkit-mask-image:radial-gradient(60% 88% at 50% 0%,#000 18%,transparent 70%);mask-image:radial-gradient(60% 88% at 50% 0%,#000 18%,transparent 70%)}
+.au-dots{position:absolute;inset:0;-webkit-mask:radial-gradient(circle,#000 .9px,transparent 1.4px) 0 0/5px 5px;mask:radial-gradient(circle,#000 .9px,transparent 1.4px) 0 0/5px 5px}
+.au{position:absolute;top:0;bottom:0;left:-30%;width:160%}
+.au-1{background:repeating-linear-gradient(100deg,transparent 0%,rgba(var(--au1),.8) 6%,transparent 11% 15%,rgba(var(--au2),.7) 20%,transparent 25% 28%,rgba(var(--au1),.6) 32%,transparent 36% 40%,rgba(var(--au3),.55) 45%,transparent 50% 53%,rgba(var(--au4),.5) 58%,transparent 63%);animation:au-a 46s ease-in-out infinite alternate}
+.au-2{background:repeating-linear-gradient(78deg,transparent 0% 5%,rgba(var(--au2),.6) 10%,transparent 15% 22%,rgba(var(--au4),.5) 27%,transparent 32% 38%,rgba(var(--au1),.55) 43%,transparent 48% 58%);animation:au-b 62s ease-in-out infinite alternate}
+.au-3{left:0;width:100%;background:radial-gradient(42% 60% at 28% 0%,rgba(var(--au1),.4),transparent 70%),radial-gradient(36% 52% at 72% 0%,rgba(var(--au3),.3),transparent 70%),radial-gradient(28% 44% at 50% 0%,rgba(var(--au4),.24),transparent 70%);animation:au-c 13s ease-in-out infinite alternate}
+.au-sky .au-1,.au-sky .au-2{opacity:var(--au-o)}
+.au-stars{position:absolute;left:0;right:0;top:0;height:64%;-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent)}
+.star-a{background-image:radial-gradient(1.2px 1.2px at 6% 14%,#fff,transparent),radial-gradient(1px 1px at 14% 38%,rgba(255,255,255,.8),transparent),radial-gradient(1.4px 1.4px at 22% 9%,#fff,transparent),radial-gradient(1px 1px at 31% 27%,rgba(255,255,255,.7),transparent),radial-gradient(1.2px 1.2px at 39% 6%,#fff,transparent),radial-gradient(1px 1px at 47% 33%,rgba(255,255,255,.7),transparent),radial-gradient(1.6px 1.6px at 58% 12%,#fff,transparent),radial-gradient(1px 1px at 66% 36%,rgba(255,255,255,.75),transparent),radial-gradient(1.2px 1.2px at 73% 8%,#fff,transparent),radial-gradient(1px 1px at 81% 24%,rgba(255,255,255,.8),transparent),radial-gradient(1.4px 1.4px at 89% 15%,#fff,transparent),radial-gradient(1px 1px at 95% 41%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 3% 47%,rgba(255,255,255,.6),transparent),radial-gradient(1.2px 1.2px at 53% 49%,rgba(255,255,255,.6),transparent);animation:twinkle 4.8s ease-in-out infinite alternate}
+.star-b{background-image:radial-gradient(1px 1px at 10% 26%,#fff,transparent),radial-gradient(1.3px 1.3px at 18% 4%,#fff,transparent),radial-gradient(1px 1px at 27% 44%,rgba(255,255,255,.7),transparent),radial-gradient(1.2px 1.2px at 35% 17%,#fff,transparent),radial-gradient(1px 1px at 44% 3%,rgba(255,255,255,.8),transparent),radial-gradient(1.5px 1.5px at 62% 25%,#fff,transparent),radial-gradient(1px 1px at 70% 46%,rgba(255,255,255,.7),transparent),radial-gradient(1.2px 1.2px at 77% 19%,#fff,transparent),radial-gradient(1px 1px at 85% 6%,rgba(255,255,255,.8),transparent),radial-gradient(1.3px 1.3px at 92% 31%,#fff,transparent),radial-gradient(1px 1px at 98% 11%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 57% 39%,rgba(255,255,255,.6),transparent);animation:twinkle 6.6s ease-in-out -2.4s infinite alternate}
+html[data-theme="light"] .au-stars{display:none}
+.au-glow{position:absolute;left:50%;width:min(1500px,130vw);height:280px;top:calc(100% - var(--spill) - var(--hz) * .5 - 280px);transform:translateX(-50%);background:radial-gradient(50% 100% at 50% 100%,rgba(var(--rim),.24),rgba(var(--au2),.09) 42%,transparent 72%)}
+.au-rim{position:absolute;left:50%;width:170vw;height:60vw;top:calc(100% - var(--spill) - var(--hz) * .5);transform:translateX(-50%);border-radius:50%;border-top:1px solid rgba(var(--rim),.9);background:radial-gradient(44% 12% at 50% 0%,rgba(var(--rim),.22),transparent 100%),linear-gradient(rgba(var(--land)),transparent 22%);-webkit-mask-image:linear-gradient(90deg,transparent 20%,#000 40%,#000 60%,transparent 80%);mask-image:linear-gradient(90deg,transparent 20%,#000 40%,#000 60%,transparent 80%)}
+.au-spot{position:absolute;left:0;top:0;width:620px;height:620px;margin:-310px 0 0 -310px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--spot),var(--spot-a)),transparent);opacity:0;transition:opacity .5s}
+.atmo.is-lit .au-spot{opacity:1}
+.atmo.is-idle .au,.atmo.is-idle .au-stars{animation-play-state:paused}
+@media (max-width:720px){.au-sky .au-2{display:none}.atmo{--spill:110px;bottom:-110px}}
+
+/* 4. The demo: a halo that is red while checkout is down and turns green when you roll back.
+   The product window catches the same light along its top edge. */
+.stage{position:relative}
+.stage::before,.stage::after{content:"";position:absolute;z-index:-1;inset:-6% -7% -4%;pointer-events:none;transition:opacity 1s var(--ease)}
+.stage::before{background:radial-gradient(52% 46% at 50% 42%,rgba(var(--g-up),.16),transparent 70%),radial-gradient(36% 40% at 16% 88%,rgba(var(--au2),.1),transparent 70%)}
+.stage::after{opacity:0;background:radial-gradient(46% 44% at 72% 40%,rgba(var(--g-down),.2),transparent 70%),radial-gradient(34% 38% at 26% 70%,rgba(var(--g-warn),.08),transparent 70%)}
+.stage.is-down::before{opacity:.3}
+.stage.is-down::after{opacity:1}
+.win{position:relative;isolation:isolate}
+.win::before{content:"";position:absolute;z-index:5;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--g-up),.85),transparent);pointer-events:none}
+.win::after{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:160px;background:radial-gradient(60% 100% at 50% 0%,rgba(var(--g-up),.08),transparent 70%);pointer-events:none}
+.stage.is-down .win::before{background:linear-gradient(90deg,transparent,rgba(var(--g-down),.85),transparent)}
+.stage.is-down .win::after{background:radial-gradient(60% 100% at 50% 0%,rgba(var(--g-down),.09),transparent 70%)}
+
+/* 5. The phones: screen light at 3 a.m. (a soft studio light in the light theme) */
+.cmp::before{content:"";position:absolute;z-index:-1;inset:-12% -6% 0 6%;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--screen),var(--screen-a)),transparent)}
+
+/* 6. Channels: a cool glow, and a pulse of light travelling down the dashed line to the channel */
+#ch{position:relative}
+#ch::before{content:"";position:absolute;z-index:-1;inset:-10% -8% -6%;pointer-events:none;background:radial-gradient(40% 46% at 28% 36%,rgba(var(--au2),var(--fa)),transparent 70%),radial-gradient(32% 40% at 82% 78%,rgba(var(--au4),var(--fa)),transparent 70%)}
+.via-pill{z-index:1}
+.via::after{content:"";position:absolute;z-index:0;left:50%;top:0;width:3px;height:28px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(transparent,rgba(var(--g-up),.95),transparent);animation:travel 2.6s cubic-bezier(.45,0,.55,1) infinite;pointer-events:none}
+
+/* 7. Escalation: green while acknowledged, an amber alarm that pulses while it rings */
+#sim::before,#sim::after{content:"";position:absolute;z-index:-1;inset:-20% -8%;pointer-events:none;opacity:0;transition:opacity .9s var(--ease)}
+#sim::before{background:radial-gradient(50% 50% at 50% 50%,rgba(var(--g-warn),.18),transparent 70%)}
+#sim::after{background:radial-gradient(50% 50% at 50% 50%,rgba(var(--g-up),.13),transparent 70%)}
+#sim:has(.nd.ringing)::before{opacity:1;animation:alarm 1.4s ease-in-out infinite}
+#sim:has(.nd.hit)::after{opacity:1}
+
+/* 8. Soft light flares behind the other section headings, and a moonlight beam (sunlight by day) */
+.sec{position:relative}
+#features::before,#coverage::before,#platform::before,#setup::before,#faq::before{content:"";position:absolute;z-index:-1;top:0;width:min(1100px,95vw);height:780px;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--f),var(--fa)),transparent)}
+#features::before{--f:var(--au1);left:-24%}
+#coverage::before{--f:var(--au2);right:-26%}
+#platform::before{--f:var(--au4);left:-22%}
+#setup::before{--f:var(--au1);right:-24%}
+#faq::before{--f:var(--au2);left:-26%}
+#never::before{content:"";position:absolute;z-index:-1;left:-6%;top:20px;width:1300px;height:620px;pointer-events:none;transform:rotate(14deg);transform-origin:0 0;background:radial-gradient(58% 15% at 44% 50%,rgba(var(--lamp),var(--lamp-a)),transparent 75%)}
+
+/* 9. Cards catch the light: a highlight along each card's top edge, a lit top in each product well */
+.box{box-shadow:inset 0 1px 0 var(--hl)}
+.bc-v{background:radial-gradient(90% 70% at 50% 0%,var(--wl),transparent 70%),var(--well)}
+#map .bc-v{background:radial-gradient(50% 55% at 50% 58%,rgba(var(--g-up),.08),transparent 72%),radial-gradient(90% 70% at 50% 0%,var(--wl),transparent 70%),var(--well)}
+
+/* 10. Skewed gradient band from (14) across the top of the last card.
+   Canvas.mesh paints the moving colours; without WebGL the CSS gradient stays. */
+.glow{position:absolute;left:0;right:0;overflow:hidden;pointer-events:none}
+.glow-band{position:absolute;inset:0;transform:skewY(-6deg);transform-origin:0 0;background:var(--glow-band)}
+.glow-band canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .8s}
+.glow-band canvas.on{opacity:1}
+.end{overflow:hidden;isolation:isolate;padding-bottom:calc(clamp(48px,7vw,96px) + 70px);box-shadow:inset 0 1px 0 rgba(var(--rim),.3)}
+html:not([data-theme="light"]) .end{background:radial-gradient(70% 55% at 50% 112%,rgba(var(--endc),.18),rgba(var(--endc),.04) 55%,transparent 75%),var(--card)}
+html[data-theme="light"] .end{background:radial-gradient(70% 48% at 50% 0%,rgba(var(--endc),.16),transparent 72%),var(--card)}
+.end-glow{top:0;height:44%;z-index:0}
+.end .hz{z-index:0}
+
+/* 11. Hero is not a different surface — same fixed sky as the rest of the page. */
+.hero{margin:0;border:0;border-radius:0;overflow:visible;background:transparent!important}
+.hero .sky{background:none}
+.hbg,.hb-mesh{display:none}
+
+@media (forced-colors:active){.atmo,body::before,body::after,.stage::before,.stage::after,.win::before,.win::after,.cmp::before,#ch::before,#sim::before,#sim::after,.sec::before,.via::after,.glow,.hbg{display:none}}
