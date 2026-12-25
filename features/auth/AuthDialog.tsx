@@ -363,7 +363,7 @@ export function AuthDialog({ state, dispatch }: AuthDialogProps): ReactElement {
       </span>
 
       <LoginPane
-        key={state.generation}
+        key={`login-${state.generation}`}
         {...on("login")}
         email={state.email}
         google={google}
@@ -374,7 +374,7 @@ export function AuthDialog({ state, dispatch }: AuthDialogProps): ReactElement {
       />
 
       <SignupPane
-        key={state.generation}
+        key={`signup-${state.generation}`}
         {...on("signup")}
         email={state.email}
         host={state.host}
@@ -385,7 +385,7 @@ export function AuthDialog({ state, dispatch }: AuthDialogProps): ReactElement {
       />
 
       <ForgotPane
-        key={state.generation}
+        key={`forgot-${state.generation}`}
         {...on("forgot")}
         email={state.email}
         onEmail={(value) => dispatch({ type: "email", value })}
@@ -394,7 +394,7 @@ export function AuthDialog({ state, dispatch }: AuthDialogProps): ReactElement {
       />
 
       <CodePane
-        key={state.generation}
+        key={`code-${state.generation}`}
         {...on("code")}
         reason={state.reason}
         email={state.email}
@@ -412,14 +412,14 @@ export function AuthDialog({ state, dispatch }: AuthDialogProps): ReactElement {
       />
 
       <ResetPane
-        key={state.generation}
+        key={`reset-${state.generation}`}
         {...on("reset")}
         email={state.email}
         onSubmit={submitReset}
       />
 
       <DonePane
-        key={state.generation}
+        key={`done-${state.generation}`}
         hidden={state.pane !== "done"}
         title={state.doneTitle}
         text={state.doneText}
