@@ -1,0 +1,21 @@
+/* styles/app/index.css — surface B (the console). Imported by app/(app)/layout.tsx, once, and
+   only after styles/globals.css. A pure @import manifest: it carries no declarations of its own
+   (css-contract.md §4).
+
+   Every slot 01→07 is reserved here up front and points at a file that already exists. No work
+   stream adds a line to this file; a stream fills an already-reserved partial (§10.2 rule 3).
+
+   Order is load-bearing (architecture §4.2): the layer(upc.surface) line must come before every
+   layer(upc.section) line, because that is the order the two names appear in the @layer statement
+   at the top of globals.css. Within upc.section the partials follow authored source order in
+   temp/index-3.html: §3 shell → §4 forms/dialog → §5 pages outside the console → the
+   document-level element/id rules lifted out of §3 and §4 → the @media cascade → animations. */
+
+@import "./01-base.css"         layer(upc.surface);
+
+@import "./02-shell.css"        layer(upc.section);
+@import "./03-forms-dialog.css" layer(upc.section);
+@import "./04-outside.css"      layer(upc.section);
+@import "./05-document.css"     layer(upc.section);
+@import "./06-responsive.css"   layer(upc.section);
+@import "./07-animations.css"   layer(upc.section);

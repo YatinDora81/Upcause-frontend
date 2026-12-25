@@ -1,0 +1,20 @@
+/* styles/app/07-animations.css — layer(upc.section). The slot reserved for temp/index-3.html
+   ("B") lines 300–302, the file's animation block. It is intentionally declaration-free:
+   all three rules in that block are shared, and each already has an owner.
+
+     B 300  @keyframes turn{to{transform:rotate(360deg)}}        → styles/keyframes.css
+     B 301  @keyframes evin{from{opacity:0;transform:translateY(6px)}}
+                                                                 → styles/keyframes.css
+     B 302  @media (prefers-reduced-motion:reduce){…!important}   → styles/motion.css
+
+   Both keyframe blocks stay unlayered so their names stay global and unhashed (css-contract §2),
+   and the kill switch MUST stay in styles/motion.css: `!important` declarations resolve in
+   REVERSE layer order, so a copy of it here — in upc.section, an earlier layer than upc.motion —
+   would quietly outrank the shared one and change which `!important` wins.
+
+   B's three animation consumers live with the rules they belong to: `.spin` (B 96) in
+   styles/primitives.css, `dialog[open]` (B 252) in styles/app/05-document.css, and `.toast`
+   (B 260) in styles/app/03-forms-dialog.css.
+
+   The slot stays reserved and imported so the manifest keeps all seven slots (css-contract §4);
+   console animation consumers that are genuinely new belong here, not in a component partial. */

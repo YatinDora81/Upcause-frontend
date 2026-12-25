@@ -1,0 +1,54 @@
+/* styles/app/01-base.css — layer(upc.surface), applied by the @import in styles/app/index.css.
+   Port of temp/index-3.html ("B") §1 and §2, minus everything the shared sheet already ships.
+   Architecture §4.4 and the surface-B table in styles/README.md.
+
+   NOT here, because globals.css owns them: the :root / html[data-theme="light"] blocks
+   (tokens.css); box-sizing, the margin/list resets, svg{display:block}, a{color:inherit},
+   button/input/select/textarea, [hidden], ::selection and html{} (reset.css); .mono .ok .bad
+   .warn (text.css); and every A∩B primitive (primitives.css). What is left below is exactly
+   what B says that A does not. */
+
+/* ===== 1. Tokens and base: the homepage's =====
+   (B lines 40–42: the token commentary moved to styles/tokens.css with the tokens.) */
+body{margin:0;background:radial-gradient(70% 46% at 58% -8%,var(--lift),transparent 70%) fixed,var(--bg);color:var(--t2);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+/* B line 69 is `a{color:inherit;text-underline-offset:3px}`; reset.css already owns the half
+   that A and B agree on, so only the offset is re-stated here. */
+a{text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--t1);outline-offset:2px}
+h1{font-family:var(--serif);font-weight:400;color:var(--t1);font-size:clamp(1.75rem,2.6vw,2.3rem);line-height:1.1;letter-spacing:-.022em;text-wrap:balance}
+h2{font-size:15px;font-weight:500;color:var(--t1);letter-spacing:-.01em}
+h3{margin:14px 0 8px;font-size:13px;font-weight:500;color:var(--t1)}
+.lab{font-size:12.5px;line-height:1.4;color:var(--t4)}
+.lede{font-size:15.5px;line-height:1.55;color:var(--t3);text-wrap:pretty}
+.lede2{margin-bottom:16px;font-size:14.5px;color:var(--t2)}
+.micro{font-size:13px;color:var(--t4)} .micro a{color:var(--t2)}
+code{padding:1px 5px;border-radius:4px;background:var(--s3);font:.88em var(--mono);color:var(--t1);word-break:break-all}
+
+/* ===== 2. Shared parts, same shapes as the homepage ===== */
+/* B line 87 re-adds a top-edge highlight to A's flat .box. Deliberately duplicated with
+   styles/site/07-backdrop-override.css so each sheet stays faithful to its own source (§4.4). */
+.box{box-shadow:inset 0 1px 0 var(--hl)}
+button.chip{height:30px;cursor:pointer} button.chip:hover{color:var(--t1);background:var(--s4)}
+.btn-d{background:transparent;color:var(--down);box-shadow:inset 0 0 0 1px rgba(var(--downc),.4)} .btn-d:hover{background:rgba(var(--downc),.1)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px} .sb{justify-content:space-between}
+.stack{display:grid;gap:16px;align-content:start}
+.note{padding:10px 12px;border-radius:var(--r2);background:rgba(var(--ink),.05);font-size:13px;color:var(--t3)}
+.note.bad{background:rgba(var(--downc),.08);box-shadow:inset 0 0 0 1px rgba(var(--downc),.22);color:var(--t2)}
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--t4)}
+.dot.ok{background:var(--up)} .dot.bad{background:var(--down)} .dot.warn{background:var(--warn)}
+.who{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--s4);font:500 10.5px var(--mono);color:var(--t1)}
+.kv>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid rgba(var(--ink),.09)}
+.kv>div:first-child{border-top:0;padding-top:0}
+.kv dt{flex:none;color:var(--t4)} .kv dd{color:var(--t1);text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:6px;margin:8px 0 2px;border-radius:3px;background:var(--s4);overflow:hidden} .bar i{display:block;width:var(--w);height:100%;border-radius:3px;background:var(--t1)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{height:30px;padding:0 12px;border:0;border-radius:var(--r2);background:var(--s3);color:var(--t3);font-size:12.5px;cursor:pointer;transition:background-color .2s,color .2s}
+.seg button:hover{color:var(--t1)} .seg button[aria-pressed="true"]{background:var(--t1);color:var(--bg)}
+.tline{display:grid}
+.tline li{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:11px 0 11px 18px}
+.tline li+li{border-top:1px solid rgba(var(--ink),.09)}
+.tline li::before{content:"";position:absolute;left:0;top:17px;width:7px;height:7px;border-radius:50%;background:var(--up)}
+.tline li.late::before{background:var(--warn)} .tline li.quiet::before{background:var(--ol2)} .tline li.bad::before{background:var(--down)}
+.tline time{padding-top:2px;font:12px var(--mono);color:var(--t4)} .tline b{display:block;font-weight:500;color:var(--t1)}
+.ubars{display:grid;grid-template-columns:repeat(90,minmax(0,1fr));gap:2px;height:28px}
+.ubars i{border-radius:1px;background:var(--s4)} .ubars i.ok{background:var(--up);opacity:.85} .ubars i.part{background:var(--warn)} .ubars i.bad{background:var(--down)}

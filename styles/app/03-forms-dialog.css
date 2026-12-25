@@ -1,0 +1,35 @@
+/* styles/app/03-forms-dialog.css — layer(upc.section). Verbatim port of temp/index-3.html ("B")
+   §4, lines 236–265, in source order. Two blocks are lifted out into
+   styles/app/05-document.css, which owns every bare-element and id selector: the four `dialog`
+   rules (B lines 251–254) and `#toasts` (B line 259). Their positions are marked below. */
+
+/* ===== 4. Forms, dialog, toasts, palette ===== */
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.f>*{grid-column:1/-1} .f>.half{grid-column:span 1}
+.fd{display:grid;gap:6px;align-content:start}
+.fd label,.lbl{font-size:13px;color:var(--t2)}
+.in{width:100%;height:38px;padding:0 12px;border:1px solid var(--ol2);border-radius:var(--r2);outline:0;background:var(--tile);color:var(--t1);font-size:14px;transition:border-color .2s,box-shadow .2s}
+textarea.in{height:auto;padding:10px 12px;font:12.5px/1.6 var(--mono);resize:vertical}
+.in::placeholder{color:var(--t4)}
+.in:focus{border-color:var(--t1);box-shadow:0 0 0 3px rgba(var(--ink),.12)}
+.in[aria-invalid="true"]{border-color:var(--down)} .in[readonly]{color:var(--t3)}
+.in.q{flex:1 1 220px;height:34px} .in.sel{width:auto;height:34px} .in.sm{width:74px;height:30px;padding:0 8px} .in.sm6{width:110px;height:32px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.ck{display:inline-flex;align-items:center;gap:7px;min-height:26px;font-size:13.5px;color:var(--t2);cursor:pointer} .ck input{width:16px;height:16px;accent-color:var(--t1)}
+.hint{font-size:12.5px;color:var(--t4)} .errm{font-size:12.5px;color:var(--down)} .errm:empty{display:none}
+.fa{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+/* B lines 251–254 — `dialog`, `dialog[open]`, `dialog.wide`, `dialog::backdrop` — are in
+   styles/app/05-document.css. */
+.dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 14px 20px;border-bottom:1px solid var(--ol);background:var(--card)}
+.db{padding:20px}
+.ed{display:grid;gap:10px} .ed li{display:grid;gap:10px;padding:12px 14px}
+.ed-t{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:10px;align-items:center}
+/* B line 259 — `#toasts` — is in styles/app/05-document.css. */
+.toast{display:flex;gap:10px;align-items:baseline;padding:12px 14px;border-radius:var(--r3);background:var(--float);box-shadow:var(--float-sh);color:var(--t1);font-size:13.5px;animation:evin .35s var(--ease) backwards}
+.toast i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--t3)} .toast.ok i{background:var(--up)} .toast.warn i{background:var(--warn)} .toast.bad i{background:var(--down)}
+.pal{display:grid;gap:2px;margin:10px 0}
+.pal-i,.demo-i{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:var(--r2);background:transparent;color:var(--t2);text-align:left;cursor:pointer}
+.pal-i.on,.pal-i:hover,.demo-i:hover{background:var(--s3);color:var(--t1)} .pal-i small{margin-left:auto;color:var(--t4)}
+/* `.demo-i` is declared twice on purpose (B lines 263 and 265); the second overrides display,
+   gap, padding and background and keeps the rest. Do not merge them. */
+.demo-l{display:grid;gap:8px} .demo-i{display:grid;gap:2px;padding:12px 14px;background:var(--tile);box-shadow:var(--tile-sh)} .demo-i b{font-weight:500;color:var(--t1)} .demo-i span{color:var(--t3);font-size:13px}
