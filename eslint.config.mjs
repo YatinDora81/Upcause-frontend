@@ -74,12 +74,17 @@ const eslintConfig = defineConfig([
             ...slices("features/console").map((t) => ({
               target: t,
               from: "./features/console",
+              // A slice may import itself and the four shared layers. Deduped because for
+              // `features/console/kit` the self-reference and `./kit` are the same string, and
+              // ESLint rejects duplicate items in this array outright.
               except: [
-                t.replace("./features/console", "."),
-                "./kit",
-                "./overlays",
-                "./providers",
-                "./shell",
+                ...new Set([
+                  t.replace("./features/console", "."),
+                  "./kit",
+                  "./overlays",
+                  "./providers",
+                  "./shell",
+                ]),
               ],
               message:
                 "Cross-slice import. Go down a layer (features/console/kit or lib/) instead.",
