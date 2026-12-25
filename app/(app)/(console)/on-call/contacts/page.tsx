@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
-import { Box } from "@/components/kit";
-import { EmptyState } from "@/features/console/kit";
+import { ContactsView } from "@/features/console/oncall";
 import { LABEL } from "@/lib/constants/nav";
 
 export const metadata: Metadata = { title: LABEL["on-call"] };
 
-/** `/on-call/contacts` — placeholder. Stream G replaces this one file with `<ContactsView/>` (54 §10.4). */
+/** `/on-call/contacts` — 54 §10.4. A static shell; the two columns read the store (§7.2). */
 export default function ContactsPage(): ReactElement {
-  return (
-    <Box as="section">
-      <EmptyState title="My contacts" description="Coming soon in this build." />
-    </Box>
-  );
+  return <ContactsView />;
 }

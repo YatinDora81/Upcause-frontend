@@ -1,27 +1,24 @@
 import type { Metadata } from "next";
-import type { ReactElement } from "react";
-import { EmptyState } from "@/features/console/kit";
-import { IDS } from "@/lib/a11y/ids";
+import { Suspense, type ReactElement } from "react";
+import { PublicStatusPage, StatusSkeleton } from "@/features/console/public";
 
 export const metadata: Metadata = { title: "Status" };
 
 /**
- * `/status/[slug]` — placeholder. Stream I replaces this one file with `<PublicStatusPage/>`
- * (54 §12.2).
+ * `/status/[slug]` — 54 §12.2. Static shell, one hole (§3).
  *
- * The shape it must take is §7.2.3's: keep the shell static and resolve `params` **inside** a
- * `<Suspense>`, whose body calls the `'use cache'` reader in `lib/api/server.ts`
- * (`cacheLife("minutes")`, `cacheTag("status-page:" + slug)`). An unknown slug renders the
- * design's own not-found body and must **not** call `notFound()` — from inside a streamed hole
- * that returns HTTP 200 anyway (§3 rule 2).
- *
- * This placeholder reads nothing, so it needs no boundary; `loading.tsx` is already in place
- * for the version that does.
+ * §7.2.3's sanctioned shape for a bare public route: the page itself is synchronous, and
+ * `params` is resolved **inside** the boundary, so the resolved string — never the promise
+ * (§7.2.7) — reaches `lib/api/server.ts`'s `use cache` reader. An unknown slug renders the
+ * design's own not-found body and must **not** call `notFound()`: a streamed hole answers
+ * HTTP 200 anyway (§3 rule 2).
  */
-export default function StatusPage(): ReactElement {
+export default function StatusPage({ params }: PageProps<"/status/[slug]">): ReactElement {
   return (
-    <main className="bare-in" id={IDS.main}>
-      <EmptyState text="Coming soon in this build." />
-    </main>
+    <Suspense fallback={<StatusSkeleton />}>
+      {params.then(({ slug }) => (
+        <PublicStatusPage slug={slug} />
+      ))}
+    </Suspense>
   );
 }

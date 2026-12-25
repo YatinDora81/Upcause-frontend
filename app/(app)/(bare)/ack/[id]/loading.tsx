@@ -1,13 +1,7 @@
 import type { ReactElement } from "react";
-import { Skeleton } from "@/components/feedback/Skeleton";
-import { IDS } from "@/lib/a11y/ids";
+import { AckSkeleton } from "@/features/console/public";
 
+/** The outer boundary for the one hole on this route (§3); it owns `#main` in the page's place. */
 export default function AckLoading(): ReactElement {
-  return (
-    <main className="bare-in" id={IDS.main}>
-      <Skeleton label="Loading this alert" width="260px" height="34px" />
-      <Skeleton lines={2} />
-      <Skeleton width="160px" height="38px" radius="var(--r2)" />
-    </main>
-  );
+  return <AckSkeleton />;
 }

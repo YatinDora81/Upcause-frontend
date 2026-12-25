@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
-import { Box } from "@/components/kit";
-import { EmptyState } from "@/features/console/kit";
+import { MapView } from "@/features/console/insights";
 import { LABEL } from "@/lib/constants/nav";
 
 export const metadata: Metadata = { title: LABEL.insights };
 
-/** `/insights/map` — placeholder. Stream H replaces this one file with `<MapView/>` (55 §A.4). */
+/** `/insights/map` — a static shell; the region rollup is a client read (55 §A.4). */
 export default function MapPage(): ReactElement {
-  return (
-    <Box as="section">
-      <EmptyState title="World map" description="Coming soon in this build." />
-    </Box>
-  );
+  return <MapView />;
 }

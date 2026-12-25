@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
-import { Box } from "@/components/kit";
-import { EmptyState } from "@/features/console/kit";
+import { CodeTab } from "@/features/console/settings";
 import { LABEL } from "@/lib/constants/nav";
 
 export const metadata: Metadata = { title: LABEL.settings };
 
-/** `/settings/code` — placeholder. Stream H replaces this one file with `<CodeTab/>` (55 §C.3). */
-export default function CodePage(): ReactElement {
-  return (
-    <Box as="section">
-      <EmptyState title="Monitors as code" description="Coming soon in this build." />
-    </Box>
-  );
+/** `/settings/code` — the Monitors as code tab (55 §C.4). A static shell. */
+export default function SettingsCodePage(): ReactElement {
+  return <CodeTab />;
 }

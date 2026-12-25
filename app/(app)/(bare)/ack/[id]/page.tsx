@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
-import type { ReactElement } from "react";
-import { EmptyState } from "@/features/console/kit";
-import { IDS } from "@/lib/a11y/ids";
+import { Suspense, type ReactElement } from "react";
+import { AckSkeleton, AcknowledgeView } from "@/features/console/public";
 
 export const metadata: Metadata = { title: "Ack" };
 
 /**
- * `/ack/[id]` — placeholder. Stream I replaces this one file with `<AcknowledgeView/>` (53 §2).
+ * `/ack/[id]` — 53 §2. Static shell, one hole (§3).
  *
- * **Zero side effects on GET**, now and after it is filled in: mail scanners open links, so
- * only `<AcknowledgeButton>` ever acknowledges, and it does so with `via: "link"`. The real
- * version keeps the shell static and resolves `params` inside the `<Suspense>` boundary
- * `loading.tsx` provides (§7.2.3).
+ * **Zero side effects on GET**: mail scanners open links, so the page only ever *reads*
+ * `ack.snapshot()`, and `<AcknowledgeButton>` is the one thing that acknowledges — with
+ * `via: "link"`. `params` resolves inside the boundary (§7.2.3), never at the top of the page.
  */
-export default function AckPage(): ReactElement {
+export default function AckPage({ params }: PageProps<"/ack/[id]">): ReactElement {
   return (
-    <main className="bare-in" id={IDS.main}>
-      <EmptyState text="Coming soon in this build." />
-    </main>
+    <Suspense fallback={<AckSkeleton />}>
+      {params.then(({ id }) => (
+        <AcknowledgeView id={id} />
+      ))}
+    </Suspense>
   );
 }

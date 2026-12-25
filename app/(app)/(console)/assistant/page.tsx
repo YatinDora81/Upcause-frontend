@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
-import { Box } from "@/components/kit";
-import { EmptyState, PageHead } from "@/features/console/kit";
+import { AssistantView } from "@/features/console/assistant";
 import { LABEL } from "@/lib/constants/nav";
 
 export const metadata: Metadata = { title: LABEL.assistant };
 
-/** `/assistant` — placeholder. Stream H replaces this one file with `<AssistantView/>` (55 §B). */
+/**
+ * `/assistant` — a static shell (§7.2). The transcript, the team's switch and the token meter
+ * are all store state, so the whole body is the client view (55 §B).
+ */
 export default function AssistantPage(): ReactElement {
-  return (
-    <>
-      <PageHead title={LABEL.assistant} />
-      <Box as="section">
-        <EmptyState title={LABEL.assistant} description="Coming soon in this build." />
-      </Box>
-    </>
-  );
+  return <AssistantView />;
 }

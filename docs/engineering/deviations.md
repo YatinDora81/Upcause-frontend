@@ -941,3 +941,600 @@ engine, which is exactly what the seam exists to prevent.
 `Promise<Result<{ started: readonly string[]; confirmed: readonly string[] }>>` — or giving it
 a `Result<BreakOutcome>` with the same two lists — restores both toasts with no other change.
 That is a `contracts/api.ts` edit and therefore a dedicated review commit.
+
+---
+
+## 2026-12-25 — 41. The public status page's own header carries no theme toggle
+
+**Contract.** 54 §12.2: `VIEWS.status` returns its own chrome —
+`<div class="pub"><header class="row sb"><h1>{title} status</h1><div class="row"><a class="btn
+btn-t btn-s" href="#/status-pages">Back to the console</a>${THEME_B}</div></header>…` — and it
+is the one view in the source that does **not** go through `bare()`. 54 §14.8 keeps
+`ThemeToggle (c)` inside `PublicHeader`.
+
+**What we do instead.** `/status/[slug]` lives under `(bare)` (architecture §3), so
+`app/(app)/(bare)/layout.tsx` renders `div.bare > header.bare-top` — brand **and** theme
+toggle — above the page, and `<div class="pub">` is its sibling content. The pub header keeps
+the `<h1>` and the "Back to the console" link and drops `THEME_B`.
+
+**Why.** The route map puts this route in the `(bare)` group, and that layout is not ours to
+make conditional. Rendering `THEME_B` again would put two theme toggles in one document, 60px
+apart, both unlabelled by position — a worse outcome for a screen-reader user than losing the
+duplicate. `.pub` sets its own 760px width and `margin:0 auto`, so it centres correctly as a
+flex child of `.bare` and needs nothing from `.bare-in`.
+
+**Consequences.** The public page gains a brand mark it did not have in the source, and the
+theme toggle moves from beside the back link to the top-right of the window. No CSS changes:
+`.bare-top` and `.pub` were already independent rules.
+
+**Revisit.** If the status page is ever given its own route group (`(public)`) with a chrome-less
+layout, restore `THEME_B` inside the pub header and the markup matches the source exactly.
+
+---
+
+## 2026-12-25 — 42. `features/console/public/` has a barrel
+
+**Contract.** §2: "Exactly one barrel per kit directory (`components/kit`, `features/site/kit`,
+`features/console/kit`, `lib/api/contracts`); everything else is imported by path."
+
+**What we do instead.** `features/console/public/index.ts` re-exports the slice. Imports inside
+the directory stay relative.
+
+**Why.** Identical to entries 24 and 36. This slice is a small fixed set with exactly five
+consumers — the three `(bare)` pages and the two `loading.tsx` files — and every one of them is
+a Server Component, so the barrel cannot pull a client chunk anywhere it would not already go.
+
+**Consequences.** The barrel re-exports modules that transitively `import "server-only"`
+(`PublicStatusPage`, `AcknowledgeView` → `lib/api/server.ts`) next to three `"use client"`
+leaves. No client module may import `@/features/console/public`; the three that need copy
+import `./public.copy` relatively, which is why that module has no `server-only` edge.
+
+---
+
+## 2026-12-25 — 43. `AcknowledgeButton` owns the post-acknowledge swap
+
+**Contract.** §6.7 lists `AcknowledgeView` as **server** and `AcknowledgeButton` as the one
+client leaf, "the only mutation on `/ack/[id]`". 53 §2.4's `ACT.ack` ends in `render()`, which
+re-runs `VIEWS.ack` and replaces the whole body with §2.2's "Acknowledged." state.
+
+**What we do instead.** `AcknowledgeButton` takes the prompt (`<h1>` + `<p class="lede">`) as
+`children` and §2.2's body as a `settled` prop, both rendered on the server, and swaps one for
+the other on success. It also owns the `<div>` around itself and the `<p class="micro">`,
+because both disappear in the settled state.
+
+**Why.** There is no `render()` to call. A `router.refresh()` would re-read the server's own
+mock instance, which is seeded from a different clock than the browser's and would report the
+incident as still open; a Server Action is out of scope (this build is frontend-only). Passing
+server-rendered nodes down through `children` is §7.1.4's sanctioned direction, so the heading
+and the lede stay out of the client bundle even though the swap happens in it.
+
+**Consequences.** `/ack/[id]` ships the seam (`@/lib/api`) to the browser, because there is no
+store on a `(bare)` route and therefore no `useApi()`. A failed `acknowledge()` is a silent
+no-op, which is 53 §2.4's documented guard ("missing, resolved, or already acked → return
+silently") rather than a swallowed error.
+
+**Revisit.** Once a real backend exists, `NEXT_PUBLIC_API_URL` makes `api()` an HTTP client, the
+server and the browser agree about the incident, and `router.refresh()` plus
+`updateTag("incident:" + id)` becomes the better swap.
+
+---
+
+## 2026-12-25 — 41. `istate()` and the incident dot are re-derived in the Incidents slice
+
+**Contract.** 53 §7.5, §7.6 and §8.2 all call `istate(i)`, and the incident dot is
+`dot(i.resolved ? "up" : i.severity === "warning" ? "degraded" : "down")`. Both live in the
+source's shared helper block.
+
+**What we do instead.** `features/console/incidents/incidents.copy.ts` exports
+`incidentState(i)` and `incidentDotStatus(i)` and the slice uses those. `IncidentDetail.state`
+from the seam is still what the detail view renders; `incidentState()` is used only where the
+view has a bare `Incident` (the list rows, the sibling rows in "One alert, n monitors").
+
+**Why.** `istate()` is defined in `lib/api/mock/db.ts`, which is import-banned outside
+`lib/api/index.ts` (eslint `no-restricted-imports`), and `IncidentRepository.list` returns
+`Incident`, not a state-carrying DTO. The contract itself documents the rule as
+"`resolved ? 'resolved' : acked ? 'acknowledged' : 'open'` — derived, never stored", so the
+one-line derivation cannot drift.
+
+**Revisit.** Adding `state` to `Incident` (or a `list()` DTO that carries it) deletes
+`incidentState` and its three call sites. `incidentDotStatus` is pure presentation and stays.
+
+---
+
+## 2026-12-25 — 42. `div.bar-t` is written through a constant, not a JSX class literal
+
+**Contract.** 53 §4.3 and §7.4: the filter rail above a table is `<div class="bar-t">`.
+
+**What we do instead.** `incidents.copy.ts` exports `FILTER_BAR = "bar-t"` and the view writes
+`className={FILTER_BAR}`.
+
+**Why.** There is no kit component for `.bar-t` (§6.3 does not list one), and architecture
+§4.9's `primitiveClassNames` rule matches the bare substring `bar` inside a `className`
+*literal*, so `className="bar-t"` is an ESLint error. The constant is the smallest change that
+keeps the rule intact and still emits the class the frozen stylesheet styles.
+
+**Revisit.** Either a `FilterBar` kit component, or tightening the lint pattern to
+`\bbar\b(?!-)`. Both are one edit; the second would let every slice drop its own constant.
+
+---
+
+## 2026-12-25 — 43. `describe(target)` is duplicated in the Incidents slice
+
+**Contract.** 53 §8.4 and 54 §10.3 both render an escalation step's configured targets with the
+same `describe(g)` helper: `"whoever is on call for " + schedule.name`, the user's name, or the
+integration's name, with `"a deleted schedule"` / `"a removed person"` /
+`"a deleted integration"` as the three fallbacks.
+
+**What we do instead.** `incidents.copy.ts` exports `describeTarget(g, directory)`, a pure
+function over the three lists the view already fetched from the seam
+(`oncall.schedules()`, `team.members()`, `integrations.list()`).
+
+**Why.** The helper is not behind the api seam, and `import/no-restricted-paths` forbids a
+console slice from importing another console slice — `features/console/oncall` cannot be
+imported from `features/console/incidents` and vice versa. Each slice therefore owns its copy
+until the function moves down a layer.
+
+**Revisit.** Move it to `lib/format/targets.ts` (it needs only contract types) or add
+`describe` output to the seam as a resolved string on `PolicyStep`. Either removes one of the
+two copies.
+
+---
+
+## 2026-12-25 — 44. The evidence network path re-implements `hash()` and `noise()`
+
+**Contract.** 53 §8.6: the eight hops under "Network path" are drawn deterministically —
+`noise(hash(r) + i)` for the address octets and `noise(hash(inc.id + r) + i)` for the times —
+so the same incident always shows the same trace.
+
+**What we do instead.** `features/console/incidents/Evidence.tsx` carries a byte-for-byte port
+of the two functions from `lib/api/mock/engine/rng.ts`, with a comment pointing here.
+
+**Why.** `IncidentRepository` has no method that returns a trace: `evidence(id)` returns failed
+`Check` rows, and nothing in `contracts/**` models a hop. `lib/api/mock/engine/rng` is
+import-banned outside the seam. The alternatives were to drop the per-region variation (the
+trace would be identical for every incident, which is a visible fidelity regression) or to
+widen the frozen contract.
+
+**Revisit.** `IncidentRepository.trace(id, region): Promise<Result<readonly Hop[]>>` — eight
+rows of `{ n, address, time }`, computed in `lib/api/mock/repositories/incidents.ts` with the
+engine's own `rng`. That deletes both functions here and makes a real backend's traceroute a
+drop-in.
+
+---
+
+## 2026-12-25 — 45. "Post a status update" navigates instead of opening the update dialog
+
+**Contract.** 53 §8.2: when `db.pages[0]` exists and `can("member")`, the incident header
+carries `B("Post a status update", "new-update", { id: page.id, x: inc.id })`, and 54 §12.1's
+`ACT["new-update"]` opens `openDlg("Post an update", form("update", …), true)` pre-filled with
+this incident.
+
+**What we do instead.** The button keeps its label, its position and its `can("member")` +
+"the team has a status page" gate, and is a `LinkButton` to `ROUTES.statusPages`.
+
+**Why.** The update form is `features/console/status-pages/UpdateForm.tsx`; a console slice may
+not import another console slice (`import/no-restricted-paths`). Dropping the button would lose
+a specified action and its gating; routing to the page that owns the form is the closest
+correct behaviour, exactly as entry 37 does for the palette's "New monitor".
+
+**Revisit.** The Status pages slice exports `openUpdateForm(role, pageId, incidentId)`; the
+incident header swaps the `LinkButton` for a `Button` whose `onClick` calls it. One expression.
+
+---
+
+## 2026-12-25 — 50. The Monitors views re-state four one-line derivations from behind the seam
+
+**Contract.** 53 §4.2, §4.3 and §6 call `mstat(m)`, `covers(w, m)`, `polOfMon(m)` and the
+"first occurrence that has not ended" window pick. All four are defined in `lib/api/mock/db.ts`
+and `lib/api/mock/engine/windows.ts`.
+
+**What we do instead.** `features/console/monitors/monitors.copy.ts` carries
+`monitorStatus()`, `coversMonitor()`, `policyOfMonitor()` and `nextWindow()` — four pure
+expressions over values the contracts already hand the view.
+
+**Why.** `lib/api/mock/**` is import-banned outside `lib/api/index.ts` (§5.6) and none of these
+is domain maths: `DisplayStatus` documents `paused` as derived and never stored,
+`MaintenanceScope`/`sid` fully determine `covers`, `Policy.default` documents the fallback, and
+`WindowOccurrence.state` is already computed by `maintenance.list()`. Every number that *is*
+maths — uptime, charts, day bars, checks, beats, escalation — is read through the seam.
+
+**Revisit.** A `MonitorRepository.status(m)` would not pay for itself, but
+`maintenance.list({ monitor })` would remove `coversMonitor`, and `monitors.get()` returning the
+resolved policy name would remove `policyOfMonitor`.
+
+---
+
+## 2026-12-25 — 51. `MonitorSpec.method` is narrower than the method picker
+
+**Contract.** `contracts/monitor.ts` declares `method?: "GET" | "POST"`. 53 §5.1 field 10 offers
+`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, and `readMonitor` stores whatever is chosen.
+
+**What we do instead.** `readMonitor` writes the chosen verb through a single widening cast,
+with the citation on the line.
+
+**Why.** Narrowing the four missing verbs to `"GET"` would silently discard a saved value and
+make the picker lie; `contracts/**` is not this stream's to edit (§10.2, conflict rule 2).
+
+**Revisit.** One line in `contracts/monitor.ts`:
+`method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";`. Nothing else moves, and the
+cast in `features/console/monitors/readMonitor.ts` is then deletable.
+
+---
+
+## 2026-12-25 — 52. `MonitorForm` composes `Field`/`FormFooter` instead of using `Form`
+
+**Contract.** §6.3 lists `Form` as the dialog form renderer, and every other dialog in the
+console uses it.
+
+**What we do instead.** `MonitorForm` renders its own `<form class="f" data-form=…>` over the
+kit's `Field`, `FormFooter`, `useFormErrors`, `readFormValues` and `specValue`. The markup and
+the ids are identical; only the orchestration is local.
+
+**Why.** Two things 53 §5 needs that `Form` cannot express:
+
+1. §5.3 **replaces the whole `.fa` row** while a probe runs — first with
+   `<p class="row"><i class="spin"></i>Testing from …</p>`, then with the failure note plus
+   "Test again" / "Save anyway" / "Cancel". `Form` always renders `FormFooter` and has no
+   footer slot.
+2. Every `show:` gate on the edit dialog reads a **hidden** `type` input, which is not one of
+   the rendered fields. `Form` seeds its visibility state from the field specs only, so on edit
+   `values.type` would be `undefined` and §1.20's "a missing control leaves the field visible"
+   would show the cron, DNS, SSL and keyword fields all at once.
+
+**Revisit.** Adding `footer?: ReactNode` and `initialValues?: FormValues` to
+`features/console/kit/form/Form.tsx` collapses this file back onto the kit with no change to
+the DOM. That is a kit commit, not a slice commit.
+
+---
+
+## 2026-12-25 — 53. `checkinUrl` carries its own copy of FNV-1a
+
+**Contract.** 53 §3.4's `checkinUrl(m)` is built from `hash(m.id)` and
+`hash(m.id + rev + k)`. `hash` lives in `lib/api/mock/engine/rng.ts`.
+
+**What we do instead.** `features/console/monitors/TypeCard.tsx` declares the same eight-line
+FNV-1a and builds the address from it.
+
+**Why.** The check-in address is a *view* string — 53 §3 groups it with `strip`, `lastLine` and
+`fall`, not with the engine — but `rng.ts` is behind the import-banned seam and
+`MonitorRepository` exposes `rotateCheckin` without exposing the address it produces. The
+function is pure, eleven tokens long and fully specified, so duplicating it cannot drift
+silently; importing the engine would.
+
+**Revisit.** Either export `hash` from a seam-free module (it is a pure string function with no
+domain meaning), or add `checkin(id): Promise<Result<string>>` to `MonitorRepository` for the
+day the address is a server secret rather than a derivation. The second is the right shape once
+the backend exists.
+
+---
+
+## 2026-12-25 — 54. The Monitors filter set lives in view state, not in `ui`
+
+**Contract.** 51 §3 gives `ui` the keys `q`, `ms`, `mt`, `mg`, and 53 §4.4 binds the four
+Monitors filters to them. `UiState.ms` is typed `"all" | MonitorStatus`.
+
+**What we do instead.** `MonitorsView` holds all four filters in `useState`. `ui.q`, `ui.ms`,
+`ui.mt` and `ui.mg` are left at their initial values.
+
+**Why.** `MonitorStatus` has no `"paused"` and no `"problem"`, so two of 53 §4.3's five status
+options cannot be written into `ui.ms` at all (entry 30 records the same gap on
+`MonitorQuery.status`), and `lib/store/ui-state.ts` is not this stream's to widen. Keeping one
+filter in the store and three in the view would be worse than keeping all four together. It
+also satisfies §4.4 directly: a keystroke no longer bumps `rev`, so the table re-renders without
+the whole snapshot changing, which is what the source's deliberate `#mlist`-only write was for.
+
+**Consequences.** Filters reset when the user navigates away from `/monitors` and back; the
+source kept them. Widening `UiState.ms` to `"all" | DisplayStatus | "problem"` is a one-line
+change that restores the stored behaviour.
+
+---
+
+## 2026-12-25 — 60. "Delete integration" asks before the in-use check, not after
+
+**Contract.** 54 §11.1 `ACT["del-int"]` runs three steps in order: `need("admin")`, then
+`inUse("integration", id)` → `toast("In use: a policy step still targets this integration.",
+"warn")` and **return**, and only then `ask("Delete this integration?", "Delete integration")`.
+A targeted integration is refused without the confirm ever appearing.
+
+**What we do instead.** `features/console/integrations/IntegrationsView.tsx` checks the role,
+asks, and then calls `integrations.remove(id)`. The in-use rule lives behind the seam
+(`lib/api/mock/repositories/integrations.ts` returns `conflict`/409 with that exact message),
+so the warning toast is raised from the failed `Result` after the confirm has been accepted.
+
+**Why.** `inUse` is engine logic over `db.policies`; §1 and the slice brief both say to call
+behind the seam rather than recompute in a component, and `UpcauseApi` exposes no
+`integrations.inUse(id)` or `usage(id)` probe. The alternative — fetching `oncall.policies()`
+in the view and re-walking `steps[].targets[]` — would duplicate a rule that can drift.
+
+**Consequences.** On a targeted integration the user sees one extra confirm before the same
+`warn` toast, and the integration still survives. The string, the tone and the end state are
+unchanged. `ACT["del-page"]` and `ACT["del-policy"]` are unaffected: neither has a pre-check.
+
+**Revisit.** Add `inUse(kind, id): Promise<Result<boolean>>` to the contract, or let
+`IntegrationRepository.remove` take a `{ dryRun: true }` probe. Either restores the source's
+order in three lines.
+
+---
+
+## 2026-12-25 — 61. `scopeText()` is rebuilt in the Maintenance slice
+
+**Contract.** 54 §11.2's "Covers" cell is `<b>${esc(scopeText(w))}</b>`, and `scopeText` lives in
+`lib/api/mock/engine/windows.ts`.
+
+**What we do instead.** `features/console/maintenance/maintenance.copy.ts` exports its own
+`scopeText(w, groups, monitors)` over the two lists the view already holds, plus the one-line
+`repeatText` / `stateText` / `stateTone` label builders.
+
+**Why.** The engine's copy takes the mutable `Db`, which is import-banned outside the seam, and
+`WindowOccurrence` carries no label — `MaintenanceRepository.list()` returns the window, not the
+words for it. The four strings are pure data lookups over `groups` and `monitors`, exactly what
+entry 50 records for the Monitors views.
+
+**Revisit.** Add `label: string` to `WindowOccurrence` (the seam already calls `scopeText` when it
+audits a create) and the copy module loses three exports.
+
+---
+
+## 2026-12-25 — 62. On-call's lede and per-tab header action live in the tab body
+
+**Contract.** 54 §10.1 renders
+`head("On-call", "Who is told, how, and how long to wait before trying someone else.", …)` with a
+**per-tab, role-gated** top-right action: "New policy" on `/on-call/policies`, "New schedule" on
+`/on-call`, and nothing on `/on-call/contacts` or for a viewer.
+
+**What we do instead.** `app/(app)/(console)/on-call/layout.tsx` — a Server Component this stream
+was told not to touch — renders `<PageHead title={LABEL["on-call"]} />` and the tab strip. The
+sub-copy is therefore **not rendered at all**, and the primary action is rendered by
+`SchedulesView` / `PoliciesView` as the first element of the tab body, in a right-aligned
+`div.row` (the source's own `style="justify-content:flex-end"` idiom).
+
+**Why.** The action's visibility depends on the actor's role, which only the store knows, and the
+store is client-side; a Server Component layout cannot gate it. Dropping the button instead would
+make "New policy" unreachable, because 54 §10.3's policies tab has **no empty state** to carry a
+fallback action.
+
+**Consequences.** The button sits below the tab strip rather than beside the `<h1>`, and the On-call
+lede is missing. `/insights` and `/settings` have the same missing-lede gap from the same cause.
+
+**Revisit.** Give the three tabbed layouts a `sub` and a client `actions` slot — e.g. a
+`<SectionHead>` client leaf beside `Tabs` — and both halves move back into the header. That is a
+shell commit, not a slice commit.
+
+---
+
+## 2026-12-25 — 63. `describe()` and `stepCh()` are rebuilt in the On-call slice
+
+**Contract.** 54 §10.3 words a policy step with `describe(g)` and derives its channel chips with
+`stepCh(s)`; both read `db.schedules` / `db.users` / `db.integrations` directly.
+
+**What we do instead.** `features/console/oncall/oncall.copy.ts` exports `describe(g, lists)` and
+`stepChannels(step, integrations)` over the three lists `PoliciesView` already fetched, together
+with `whoOptions(lists)` for the editor's `WHO()`.
+
+**Why.** Same reason as entry 61 (and entry 43, which records the identical duplication in the
+Incidents slice): the engine's copies take the mutable `Db`. `Policy` is returned whole, so the
+words are the only thing missing, and both functions are pure lookups with no domain maths.
+
+**Revisit.** One shared `lib/format/targets.ts` taking explicit lists would let Incidents and
+On-call import the same `describe`; it is a `lib/` commit and both slices then delete their copy.
+
+---
+
+## 2026-12-25 — 64. The Telegram deep link carries its own copy of FNV-1a
+
+**Contract.** 54 §10.4's `ACT["tg-link"]` builds
+`"https://t.me/UpcauseBot?start=" + hash(String(now())).toString(16) + hash(db.me).toString(16)`,
+and `hash` lives in `lib/api/mock/engine/rng.ts`.
+
+**What we do instead.** `features/console/oncall/ContactForms.tsx` declares the same eight-line
+FNV-1a and builds the URL from it, as entry 53 already does for `checkinUrl`.
+
+**Why.** The deep link is a view string with no repository behind it — `OncallRepository` has no
+`telegramLink()` — and `rng.ts` is behind the import-banned seam. The function is pure and fully
+specified, so duplicating it cannot drift silently; importing the engine would.
+
+**Revisit.** Export `hash` from a seam-free module (it is a pure string function with no domain
+meaning), or add `telegramLink(): Promise<Result<string>>` for the day the token is a server
+secret. The second is the right shape once the backend exists.
+
+---
+
+## 2026-12-25 — 65. The next-shift list is computed with `shiftAt`, not `rota`
+
+**Contract.** 54 §10.2 computes the schedule card's three upcoming handovers with `rota()`, which
+walks the **rotation only**; `shiftAt()` — overrides first, rotation second — is used for the
+"On call now" tile alone.
+
+**What we do instead.** `SchedulesView` steps the list with `oncall.shiftAt(sc.id, p + 1000)`, the
+same call it uses for the current shift, and seeds `p` from the current shift's `to`.
+
+**Why.** `OncallRepository` exposes `shiftAt` and nothing else; `rota` lives in
+`lib/api/mock/engine/oncall.ts`, behind the import-banned seam, and re-deriving the rotation in a
+component is exactly what §1 forbids. The `+1000` boundary step and the compute-four-render-three
+quirk are both preserved.
+
+**Consequences.** A **future** override now shows up as one of the three "From …" tiles, with the
+override's own interval and person, instead of the rotation it displaces. The seeded demo's single
+override (`ovr_1`) is in the current week, so the visible output is unchanged.
+
+**Revisit.** Add `rota(sid, at): Promise<Result<Shift | null>>` to `OncallRepository`, or let
+`shiftAt` take `{ overrides: false }`. Either is a two-line change behind the seam.
+
+---
+
+## 2026-12-25 — 66. The policy editor is controlled; `readDraft()` and the `keep` re-open are gone
+
+**Contract.** 54 §10.3 keeps the in-flight policy in `ui.draft`, re-reads the **live DOM** into it
+(`readDraft()` over `f.elements`) before every step/target mutation, and re-opens the whole dialog
+with `openDlg(title, policyEditor(), true, keep)` on each edit, including from `INS["pol-who"]`.
+
+**What we do instead.** `ui.draft` is still the home, but `features/console/oncall/policy-draft.ts`
+is a set of pure `PolicyInput → PolicyInput` transforms and every control in `PolicyEditor` is
+controlled. The dialog is opened once; the store drives the re-render.
+
+**Why.** §7.1.8 deletes the `data-act` / `data-in` delegation layer and the DOM-read half of
+`render()` outright: controlled inputs keep their identity, so there is nothing to read back and no
+focus to preserve. Re-opening a `<dialog>` on every keystroke of the *Who to tell* select would
+also reset scroll inside it.
+
+**Consequences.** Two visible differences, both small. The per-step wait is `value={s.wait / 60}`
+against `setWait`, so clearing the box shows `0` rather than staying empty until the next read —
+the stored value is `Math.round((+v || 0) * 60)` either way. And the name is trimmed at submit
+rather than on every mutation, so typing a trailing space no longer eats it mid-edit.
+
+**Revisit.** Nothing to undo — this is §7.1.8 applied. If the empty-wait box matters, hold the raw
+text of the focused input in `PolicyEditor` state and fall back to `String(wait / 60)`.
+
+---
+
+## 2026-12-25 — 67. `ui.tries` is never written; the seam counts the attempts
+
+**Contract.** 51 §3 gives `ui` a `tries` map, and 54 §10.4's `FORMS.verify` does
+`++ui.tries[id] >= 5` before deciding between "That is not the code. N tries left." and
+"Five wrong tries. Ask for a new code.".
+
+**What we do instead.** `ui.code[id]` is still written — it is what swaps the State cell for the
+inline verify form — but `ui.tries` is left at `{}`. `VerifyCodeForm` branches on the seam's
+answer: `rate_limited` burns the code and raises the `bad` toast, anything else renders
+`error.fields.code`.
+
+**Why.** `OncallRepository.verifyContact` already owns the counter (it lives in the repository
+closure beside the code itself, which is where a real backend keeps both), and a second counter in
+the store could disagree with it. The three strings, the five-try ceiling and the `1 tries left.`
+quirk all come back from the seam unchanged.
+
+**Revisit.** Nothing in the UI reads `ui.tries`; the field can be dropped from `UiState` whenever
+`lib/store/ui-state.ts` is next touched.
+
+---
+
+## 2026-12-25 — 75. The six-branch intent parser lives behind the seam, not in `answer.ts`
+
+**Contract.** §2's tree annotates `features/console/assistant/answer.ts` as "the 6-branch intent
+parser (pure, tested)", and 55 §E.2 proposes `answer(q, db): Reply` with each `Call` holding a
+`run: () => boolean | void` closure over the mutation layer.
+
+**What we do instead.** `AssistantRepository.ask` / `.confirm` own the cascade
+(`lib/api/mock/repositories/assistant.ts`). `ask` returns a tokenised reply and, when the sentence
+would change something, an `AssistantPlan` with an **id**; the repository keeps that plan's call
+closures in a map and runs them only on `confirm(planId)`. `features/console/assistant/answer.ts`
+keeps the name and the "pure and tested" part, but what is pure here is the transcript algebra the
+view reduces over — `asked`, `userTurn`/`botTurn`, `withTurns`, `withoutPlan`, `withRun`, `planAt`,
+`runToast`.
+
+**Why.** Every branch reads `db` — monitor names and versions, schedules through `shiftAt`,
+incidents inside a 30-day window, `upPct` across all monitors — and §7.1 plus `eslint.config.mjs`
+object 2 forbid a view from importing `@/lib/api/mock/*`. A client-side `answer(q, db)` would have
+to be handed the whole database, which is the one thing the seam exists to prevent. Holding the
+`run` closures client-side is worse still: the plan would then be a live mutation sitting in
+`ui.chat`, surviving re-render, and §B.5 rule 1 ("nothing mutates until Confirm") would rest on
+nobody ever calling it. Behind the seam the plan is an id, and the only way to spend it is
+`confirm`.
+
+**Consequences.**
+
+- `AssistantPlan` gains an `id` the source has no equivalent for, and a plan can be confirmed
+  exactly once — the repository deletes it after the run. The source could re-run `plan-ok` for
+  ever; the button is replaced by the result badges either way, so this is unreachable from the UI.
+- `ui.via` is written **twice** across a confirmed run: `AssistantView` sets `"assistant"` and then
+  the literal `"console"` (§B.5 rule 3, what the Through column reads), and the repository flips
+  its own `ctx.via` across the same window because that is where the audit rows are stamped. The
+  two windows nest; neither restores a saved previous value, as the source does not either.
+- `features/console/assistant/__tests__/answer.test.ts` drives the branches **through the seam**
+  with the spec's own example prompts, and the algebra directly.
+
+**Revisit.** Nothing to undo while the mock is the only implementation. A real backend returns the
+same `{ reply, plan? }` shape over HTTP, which is the point.
+
+## 2026-12-25 — 90. The Settings lede is not rendered
+
+**Contract.** 55 §C.1: `head("Settings", esc(db.team.name) + ", on the " + plan().name + " plan.")`
+— the page header carries a sub-line reading `<team name>, on the <plan name> plan.`
+
+**What we do instead.** `app/(app)/(console)/settings/layout.tsx` renders
+`<PageHead title={LABEL.settings} />` with no `sub`, and the seven tab bodies render no header of
+their own, so the lede is absent from every Settings tab.
+
+**Why.** The lede is store-driven (team name + plan name) and the only `PageHead` on the route
+lives in the section layout, which the Settings slice does not own. Rendering a second header
+inside a tab would duplicate the `<h1>` and break `.ph`'s layout. On-call solved the same problem
+by moving its lede into the tab body (§62), but On-call's layout was that slice's to change.
+
+**Revisit.** One edit, in the layout: a `"use client"` `SettingsLede` leaf that reads
+`api.session.team()` + `api.plan.current()` and is passed as `<PageHead sub={<SettingsLede/>} />`.
+Nothing in `features/console/settings/` changes.
+
+---
+
+## 2026-12-25 — 91. `ui.secret` is cleared on leaving the keys route, not on rendering another tab
+
+**Contract.** 55 §C.1: `VIEWS.settings` does `if (r.a !== "keys") ui.secret = ""` in the render
+path, so the one-time API-key secret survives a trip to `/monitors` and is only wiped when another
+Settings tab renders. §C.1 itself says to move this to "an effect on the keys route".
+
+**What we do instead.** `KeysTab` owns `useEffect(() => () => consoleStore.setUi({ secret: "" }), [])`.
+The secret is cleared when the keys route unmounts, whatever the destination.
+
+**Why.** Each tab is its own route under `cacheComponents`; there is no shared render function to
+hang the check on, and the alternative — the same four-line effect repeated in all six other tabs —
+puts the keys tab's invariant in six files that do not own it. Clearing earlier is also the safer
+direction for a credential that is displayed once.
+
+**Revisit.** Nothing to undo. If the exact source timing ever matters, move the effect up into the
+Settings layout and branch on `usePathname()` inside a `PathnameBoundary`.
+
+---
+
+## 2026-12-25 — 92. `actorName()` is re-derived in the Audit tab
+
+**Contract.** 55 §C.6.3: the **Who** column prints `actorName(a.actor)` — users first, then API
+keys, then the raw id. `actorName` lives in `lib/api/mock/db.ts`.
+
+**What we do instead.** `AuditTab` loads `team.members()` and `keys.list()` alongside
+`audit.list()` and resolves the name with the same three-step fallback in the view.
+
+**Why.** `AuditEntry` carries only `actor: string`, and `lib/api/mock/**` is import-banned outside
+the seam (§5.5). The alternative is a contract change — an `actorName` field on `AuditEntry`, or an
+`AuditRepository.list()` that returns a resolved DTO — which is not this slice's to make. The
+duplicated logic is a two-lookup fallback, not domain maths.
+
+**Revisit.** Add `actor_name: string` to `AuditEntry` (a real API would send it) and delete the two
+extra reads and the local helper.
+
+---
+
+## 2026-12-25 — 93. "Sign out everywhere" calls the seam before navigating
+
+**Contract.** 55 §C.2.7: `ACT["signout-all"]` confirms, then delegates to `ACT.signout`, which is
+only `location.href = HOME_URL`. The source writes no audit row for it.
+
+**What we do instead.** `TeamTab` awaits `api.team.signOutEverywhere()` and then does the hard
+navigation. The seam writes a `session.revoke_all` audit row.
+
+**Why.** `TeamRepository.signOutEverywhere()` exists for exactly this button, and a real backend
+has to revoke the sessions before the browser leaves. The extra audit row is the seam's, already
+built and unit-tested; suppressing it would mean not calling the method at all.
+
+**Revisit.** Nothing to undo. If the row is unwanted, drop the `pushAudit` in
+`lib/api/mock/repositories/settings.ts`, not the call here.
+
+---
+
+## 2026-12-25 — 94. `SsoForm` is remounted by key instead of rebuilt by `render()`
+
+**Contract.** 55 §C.5.3: `FORMS.sso` ends in `done(…)`, whose `render()` rebuilds the whole form
+from the freshly stored `db.sso` — the typed `client_secret` disappears, the domains come back
+normalised, and the placeholder flips to `Leave empty to keep the stored one`.
+
+**What we do instead.** `SsoTab` passes `key={issuer|client_id|domains|enforced}`, so React
+remounts `SsoForm` exactly when the stored connection changes and never on an engine tick.
+
+**Why.** `SsoForm` holds its field values in `useState` seeded from the prop. Re-seeding them from
+an effect is a `react-hooks/set-state-in-effect` error, and re-keying on `rev` would discard
+in-progress typing once a second. The derived key changes on precisely the event the source
+re-rendered for.
+
+**Revisit.** Nothing to undo. A future `Form` that accepts controlled values from its parent would
+remove the need for the key.
+
+---
