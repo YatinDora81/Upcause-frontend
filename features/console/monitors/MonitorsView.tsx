@@ -16,6 +16,7 @@ import type {
 import { systemClock, type Ms } from "@/lib/clock";
 import { DAY } from "@/lib/format/time";
 import { can } from "@/lib/store/permissions";
+import { consoleStore } from "@/lib/store/consoleStore";
 import { useApi, useConsole } from "@/lib/store/useConsole";
 import { lastLine } from "./LastLine";
 import { MonitorsSummary } from "./MonitorsSummary";
@@ -69,10 +70,16 @@ export function MonitorsView(): ReactElement {
   const rev = snap?.rev ?? -1;
   const [data, setData] = useState<ListData | null>(null);
 
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [type, setType] = useState<"all" | MonitorType>("all");
-  const [group, setGroup] = useState<"all" | string>("all");
+  // 51 §3 — the four filters live in `ui` (`q ms mt mg`), not in view state, so they survive a
+  // trip to a monitor's detail page and back, exactly as the reference's single `render()` did.
+  const query = snap?.ui.q ?? "";
+  const status = snap?.ui.ms ?? "all";
+  const type = snap?.ui.mt ?? "all";
+  const group = snap?.ui.mg ?? "all";
+  const setQuery = (q: string): void => consoleStore.setUi({ q });
+  const setStatus = (ms: StatusFilter): void => consoleStore.setUi({ ms });
+  const setType = (mt: "all" | MonitorType): void => consoleStore.setUi({ mt });
+  const setGroup = (mg: "all" | string): void => consoleStore.setUi({ mg });
 
   useEffect(() => {
     if (!api) return;

@@ -11,6 +11,7 @@
 
 import type {
   DisplayStatus,
+  MonitorStatusFilter,
   MaintenanceWindow,
   Monitor,
   Policy,
@@ -55,7 +56,7 @@ export const nextWindow = (
 export const FILTER_BAR = "bar-t";
 
 /** 53 §4.3 — the status segmented control. `"problem"` is down ∪ degraded ∪ suspect. */
-export type StatusFilter = "all" | "problem" | DisplayStatus;
+export type StatusFilter = MonitorStatusFilter;
 
 export const STATUS_FILTERS: readonly (readonly [value: StatusFilter, label: string])[] = [
   ["all", "All"],

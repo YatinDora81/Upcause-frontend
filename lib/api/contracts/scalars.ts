@@ -34,6 +34,13 @@ export type WebType = "http" | "keyword";
 export type MonitorStatus = "up" | "down" | "degraded" | "suspect" | "pending";
 /** `mstat()` adds the sixth, derived value; `paused` is never stored in `status`. */
 export type DisplayStatus = MonitorStatus | "paused";
+
+/**
+ * 53 §4.3 — the Monitors status filter. Wider than `DisplayStatus`: `"problem"` is the union of
+ * down, degraded and suspect, and `"all"` is the default. Declared here rather than in the slice
+ * so `UiState.ms` can hold it and the filter survives navigation, as it does in the reference.
+ */
+export type MonitorStatusFilter = "all" | "problem" | DisplayStatus;
 export type ManagedBy = "console" | "code";
 
 export type Severity = "critical" | "warning";

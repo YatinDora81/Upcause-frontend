@@ -4,6 +4,7 @@ import type { Incident, Monitor, RegionId } from "@/lib/api/contracts";
 import { REASON, REGIONS, TYPES, WEB, type ReasonStatus } from "@/lib/constants/domain";
 import { causeWords } from "@/lib/format/text";
 import { EVIDENCE } from "./incidents.copy";
+import { hash, noise } from "@/lib/hash";
 
 export interface EvidenceProps {
   readonly incident: Incident;
@@ -15,27 +16,6 @@ export interface EvidenceProps {
   readonly region: RegionId | null;
   readonly onRegion: (region: RegionId) => void;
 }
-
-/**
- * FNV-1a and the seeded PRNG the trace is drawn from. Ported byte-for-byte from
- * `lib/api/mock/engine/rng.ts`, which is import-banned outside the seam while the contract has
- * no method that returns a network path. See deviations.md 2026-12-25 §44.
- */
-const hash = (str: string): number => {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-};
-
-const noise = (n: number): number => {
-  let t = (n + 0x6d2b79f5) | 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
 
 const FIRST_OCTET = [10, 100, 198, 198, 203, 203, 203] as const;
 

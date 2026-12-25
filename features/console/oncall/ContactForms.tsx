@@ -9,6 +9,7 @@ import { closeDlg, openDlg } from "@/lib/store/dialogStore";
 import { toast } from "@/lib/store/toastStore";
 import { useApi } from "@/lib/store/useConsole";
 import { ONCALL_COPY } from "./oncall.copy";
+import { hash } from "@/lib/hash";
 
 /** 54 §10.4 — `ui.code[id] = code`. The six digits come back from `oncall.sendCode`. */
 export function holdCode(id: string, code: string): void {
@@ -79,20 +80,6 @@ export function PhoneForm(): ReactElement {
     </div>
   );
 }
-
-/**
- * 53 §3.4's `hash()` lives behind the import-banned seam, and the deep link is a *view* string.
- * FNV-1a, 32 bit, unsigned — eight tokens long and fully specified, so it cannot drift silently.
- * See deviations.md 2026-12-25 §64.
- */
-const hash = (str: string): number => {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-};
 
 export interface TelegramLinkProps {
   readonly url: string;

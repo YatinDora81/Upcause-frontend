@@ -6,6 +6,7 @@ import { Beats, Card, CopyRow, KeyValue, Stack, type KeyValueRow } from "@/featu
 import type { Beat, Monitor } from "@/lib/api/contracts";
 import { TYPES } from "@/lib/constants/domain";
 import { TYPE_CARD } from "./monitors.copy";
+import { hash } from "@/lib/hash";
 
 export interface TypeCardProps {
   readonly monitor: Monitor;
@@ -14,21 +15,6 @@ export interface TypeCardProps {
   readonly timeZone: string;
   readonly onRotate: () => void;
 }
-
-/**
- * FNV-1a, 32 bit, unsigned — the same function the engine seeds its synthetic data with.
- * It is duplicated here because the check-in address is a *view* string (53 §3.4) and
- * `lib/api/mock/engine/rng.ts` is import-banned outside the seam. See deviations.md
- * 2026-12-25 §53.
- */
-const hash = (str: string): number => {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-};
 
 const hex8 = (n: number): string => n.toString(16).padStart(8, "0");
 

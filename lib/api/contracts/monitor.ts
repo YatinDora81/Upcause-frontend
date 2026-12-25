@@ -39,9 +39,12 @@ export interface PerfSample extends PerfBudget {
   weight_kb: number;
 }
 
+/** The six verbs the monitor form offers (53 §5.1 field 10). The seed only uses GET and POST. */
+export type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 export interface MonitorSpec {
   // http / keyword
-  method?: "GET" | "POST";
+  method?: HttpMethod;
   /** A string, not a number: `"200"`. */
   expect_status?: string;
   asserts?: Assertion[];

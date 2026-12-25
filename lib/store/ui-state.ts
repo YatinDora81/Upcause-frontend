@@ -17,7 +17,7 @@ import type {
   AuditVia,
   IncidentState,
   MonitorInput,
-  MonitorStatus,
+  MonitorStatusFilter,
   MonitorType,
   PolicyInput,
   RangeKey,
@@ -52,7 +52,7 @@ export interface UiState {
   /** Global / monitor search query. */
   readonly q: string;
   /** Monitors page: status filter. */
-  readonly ms: "all" | MonitorStatus;
+  readonly ms: MonitorStatusFilter;
   /** Monitors page: type filter. */
   readonly mt: "all" | MonitorType;
   /** Monitors page: group filter — `"all"` or a `Group["id"]`. */
