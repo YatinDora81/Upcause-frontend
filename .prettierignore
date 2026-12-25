@@ -1,0 +1,26 @@
+# Build + vendor output
+.next/
+out/
+build/
+node_modules/
+next-env.d.ts
+
+# Lockfile
+bun.lock
+
+# The two reference HTML files. Untracked, frozen, and the port's diff target.
+temp/
+
+# Static assets (public/brand/** holds byte-exact authored SVG)
+public/
+
+# ═══ Files holding verbatim authored bytes — architecture §8.5 ═══
+styles/**
+docs/**
+public/brand/**
+lib/constants/world-map.ts
+features/site/**
+features/console/settings/code-samples.ts
+features/console/assistant/**
+**/*.copy.ts
+**/*.data.ts
