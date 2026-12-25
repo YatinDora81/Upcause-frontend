@@ -4,6 +4,7 @@ import "@/styles/globals.css";
 import "@/styles/site/index.css";
 import { LiveRegion, SkipLink } from "@/components/a11y";
 import { ThemeScript } from "@/components/theme";
+import { AuthProvider } from "@/features/auth";
 import { Dock, SiteFooter, SiteNav } from "@/features/site/chrome";
 import { SiteSprite } from "@/features/site/sprite/SiteSprite";
 import { fontVariables } from "../fonts";
@@ -44,11 +45,16 @@ export default function SiteLayout({ children }: LayoutProps<"/">): ReactElement
       <body>
         <SkipLink />
         <LiveRegion>
-          <SiteSprite />
-          <SiteNav />
-          {children}
-          <SiteFooter />
-          <Dock />
+          {/* Mounts the account dialog and the two document-level openers every "Log in" link
+              and both start forms depend on. Without it the links navigate and the forms fall
+              through to their own not-connected branch. */}
+          <AuthProvider>
+            <SiteSprite />
+            <SiteNav />
+            {children}
+            <SiteFooter />
+            <Dock />
+          </AuthProvider>
         </LiveRegion>
       </body>
     </html>
