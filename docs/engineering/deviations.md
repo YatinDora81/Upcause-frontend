@@ -1,0 +1,943 @@
+# Deviations
+
+Every deliberate departure from `docs/engineering/architecture.md`, with a reason. Nothing here
+is a bug report and nothing here is silent: if the code differs from the contract and there is no
+entry, the code is wrong.
+
+Format: `## YYYY-MM-DD — N. Title`, then **Contract**, **What we do instead**, **Why**, and where
+relevant **Consequences** (what else had to move) and **Revisit** (what would undo it).
+
+---
+
+## 2026-12-25 — 1. The reference HTML stays in `temp/`; there is no `docs/reference/`
+
+**Contract.** §2 and §9 commit 1: "`temp/` is moved to `docs/reference/`". §4.9.3, §8.3 and §8.4
+then refer to `docs/reference/*.html`.
+
+**What we do instead.** The two reference files stay exactly where they are —
+`temp/index.html` (A, marketing) and `temp/index-3.html` (B, console) — and stay **untracked**.
+Every path in the contract that reads `docs/reference/` reads `temp/` in the implementation.
+
+**Why.** The repository's `.gitignore` deliberately excludes `temp/`. Moving the files into
+`docs/reference/` would commit ~460 KB of third-party-shaped source HTML that the owner has
+chosen not to track. Honouring the ignore rule is the smaller change, and the files' *location*
+was never the point — being the port's diff target was.
+
+**Consequences.**
+
+- `tsconfig.json` `exclude` is `["node_modules", "temp", ".next"]`.
+- `eslint.config.mjs` `globalIgnores` carries `"temp/**"`.
+- `.prettierignore` carries `temp/`.
+- `scripts/check-css-parity.ts` and `scripts/check-verbatim.ts` must read from `temp/` **and must
+  degrade gracefully**: when either file is absent, print a one-line skip message naming the
+  missing path and **exit 0**. An untracked input must never be able to red a CI run. The
+  consequence is understood and accepted: on a fresh clone those two gates are inert, so they are
+  a local/authoring gate, not a merge gate.
+- `docs/engineering/css-contract.md` §9 states the same rule.
+
+**Revisit.** If the reference HTML is ever cleared for tracking, move it to `docs/reference/`,
+flip the four path constants above, and delete the skip-and-exit-0 branch so the gates become
+real merge gates.
+
+---
+
+## 2026-12-25 — 2. ESLint config object 4 restates the ambient-clock selectors
+
+**Contract.** §8.4 object 3 bans `Date.now()`, `new Date()`, `Math.random()`,
+`crypto.randomUUID()` and `toLocale*` through `no-restricted-syntax`. Object 4 separately bans
+primitive class names in `className` literals through `no-restricted-syntax`, scoped to
+`app/**/*.tsx` and `features/**/*.tsx`.
+
+**What we do instead.** The five ambient-read selectors are hoisted into a shared
+`ambientReads` array and **spread into both** object 3 and object 4. Object 4 also gains
+`**/__tests__/**` in its `ignores`.
+
+**Why.** In ESLint flat config, when two matching config objects set the same rule, the later
+object's options **replace** the earlier object's — they are not merged. Written literally, §8.4
+object 4 would silently unban `Date.now()` and friends across all of `app/**/*.tsx` and
+`features/**/*.tsx`, which is precisely where principle §1.4 matters most and where the
+`cacheComponents` prerender break actually happens. The merge preserves both of the contract's
+stated intents with no loss. `**/__tests__/**` is added to object 4's `ignores` so that the
+exemption object 3 grants tests is not withdrawn for tests living under `features/**`.
+
+**Verified.** `eslint --print-config features/console/monitors/MonitorsView.tsx` reports 6
+`no-restricted-syntax` entries; `features/console/kit/Card.tsx` reports 5 (no class-name rule,
+clock rules intact).
+
+---
+
+## 2026-12-25 — 3. `verify` is narrowed until the gates it calls exist
+
+**Contract.** §8.7:
+`verify = format:check && lint && typecheck && test && css:parity && verbatim && build`,
+and §9: "Every commit leaves `bun run verify` green."
+
+**What we do instead.** In F1, `verify` is
+`format:check && lint && typecheck && test`. The `css:parity`, `verbatim` and `smoke` scripts are
+**declared** at their contract paths so nothing has to be invented later, but they are not yet in
+the chain, and `build` is not in the chain.
+
+**Why.** `scripts/check-css-parity.ts`, `scripts/check-verbatim.ts` and `scripts/smoke.ts` do not
+exist until commit 28, and `styles/**` does not exist until commit 2. Wiring them into `verify`
+in commit 1 makes the contract's own "every commit leaves verify green" rule unsatisfiable from
+commit 1 to commit 27. A gate that is red by construction is a gate everyone learns to ignore.
+
+**Revisit.** Commit 28 widens `verify` to the full §8.7 chain, in one edit, as part of the commit
+that adds the three scripts and the CI workflow. CI additionally runs `next start` + `bun run
+smoke`, per §8.7.
+
+---
+
+## 2026-12-25 — 4. `.gitignore` negates `.env.example`
+
+**Contract.** §2 lists `.env.example` as a committed file documenting the `NEXT_PUBLIC_*`
+contract.
+
+**What we do instead.** `.gitignore` keeps the scaffold's blanket `.env*` rule and adds
+`!.env.example` immediately after it.
+
+**Why.** Without the negation the contract's own committed file is untrackable. The blanket rule
+is kept rather than narrowed because it is the safer default for every other `.env*` spelling.
+`.env.example` holds no secrets — every documented key is `NEXT_PUBLIC_`, i.e. inlined into the
+client bundle by definition.
+
+---
+
+## 2026-12-25 — 5. `.env.example` was not written in F1
+
+**Contract.** §2 and §10.1 row F1: `.env.example` ships in commit 1.
+
+**What we do instead.** Nothing — the file is **missing** and must be added by hand.
+
+**Why.** The authoring environment denies writes to `.env*` paths. This is an environment
+restriction, not a design decision, and routing around it was not appropriate.
+
+**What the file must contain** (all keys optional; the empty string is a *supported, specified*
+configuration in every case, not an "unconfigured" state):
+
+| Key | Shipped value | Meaning of the shipped value |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `""` | §5.6 — `lib/api/index.ts` builds the in-memory mock. Set it and `createHttpApi` takes over with no feature-file changes. Origin + optional prefix, no trailing slash. |
+| `NEXT_PUBLIC_AUTH_API` | `""` | §5.10, design 40 §4.2 — demo mode: each "request" is a 600 ms timer resolving `{ ok: true }`, nothing is sent or saved, the `.auth-demo` note is visible. Set it and the dialog POSTs JSON to `<AUTH_API>/login`, `/signup`, `/verify`, `/resend`, `/forgot`, `/reset`, `/google`. |
+| `NEXT_PUBLIC_AFTER_AUTH` | `/monitors` | §5.10 — where the account dialog sends people once they are in. `""` makes `enter()` not navigate, which is the only way the `done` pane is reachable. |
+| `NEXT_PUBLIC_SIGNUP_URL` | `""` | design 31 §9.1 — the in-page signup dialog handles `form[data-start]`. Both branches of every `if (SIGNUP_URL)` stay implemented. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | `""` | design 40 §4.1 — the GSI script is never loaded, the stand-in `.auth-g` button stays visible, clicking it shows the "not connected yet" message. |
+
+**Assumption to check.** The contract names these four as `lib/config.ts` constants
+(`HOME_URL`, `AFTER_AUTH`, `SIGNUP_URL`, `GOOGLE_CLIENT_ID`) but only spells three of them as env
+keys. `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is the assumed env spelling; `HOME_URL` is **not** an env key
+(it is the route literal `/`). F5 owns `lib/env.ts` and must agree with this table.
+
+---
+
+## 2026-12-25 — 6. `styles/motion.css` also carries `html{scroll-behavior:auto}`
+
+**Contract.** §4.4 gives `motion.css` as exactly
+`@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}`.
+
+**What we do instead.** The same media query, with `html{scroll-behavior:auto}` as its first rule.
+
+**Why.** That rule is part of the *same* authored block in file A (line 707, design 12 §1.3); the
+contract's cell quotes the block minus one line. The marketing surface sets
+`html{scroll-behavior:smooth}` in `styles/site/01-base.css` (`upc.surface`), so without the reset a
+reduced-motion visitor still gets smooth scrolling — the exact thing the preference asks us not to
+do, and §4.10 lists reduced motion as a system property. `upc.motion` is the last layer, so it wins
+over `upc.surface`. The rule is inert on `(app)`, which never sets `scroll-behavior`.
+
+**Revisit.** Delete the line only if `styles/site/04-motion-15.css` picks it up instead (that sheet
+is `upc.section`, which also beats `upc.surface`, so the behaviour is identical). Deleting it from
+both places is an accessibility regression, not a fidelity win.
+
+---
+
+## 2026-12-25 — 7. `.chip` in `styles/primitives.css` is the A∪B union, not an A∩B rule
+
+**Contract.** §4.4 lists `.chip` inside "**Only the A∩B byte-identical set** (00 §6.3 bottom row)".
+
+**What we do instead.** The union that design 00 §6.3 prescribes for this selector: B's `border:0`
+plus A's `font-weight:400;letter-spacing:0`.
+
+**Why.** `.chip` is not byte-identical between the two files, so the §4.4 description cannot be
+satisfied literally — and 00 §6.3's own resolution row for `.chip` reads "Union is safe". The
+union's computed value matches each source on its own surface: A's `.chip` is a `span`, which has
+no border to reset, and B's `.chip` inherits `font-weight:400` / `letter-spacing:0` from `body`
+anyway. The alternative — dropping `.chip` out of the shared kit — would make the `Chip` component
+in `components/kit/` carry two surface-specific definitions, which §4.9.1 exists to prevent.
+
+**Consequences.** `.btn:disabled` (A-only, 00 §6.3 says "Keep A's disabled rule globally") is
+**not** in `primitives.css`, because §4.4's enumeration omits it. F4 should add it at the marked
+insertion point when it writes the `Button` kit component, or console buttons will lose the
+disabled styling.
+
+---
+
+## 2026-12-25 — 8. Dates are pinned to `en-GB`, and their separators are composed by hand
+
+**Contract.** §7.3: "All `toLocale*` output goes through `lib/format/**`, which pins the locale to
+`"en-US"` with exactly 2 decimals for `money()` and 0 for `usd()`."
+
+**What we do instead.** `lib/format/number.ts` pins `"en-US"` as written. `lib/format/time.ts`
+pins `DATE_LOCALE = "en-GB"` and builds `dt`/`hms`/`dayS`/`ymd` from `Intl.DateTimeFormat`
+**parts**, joining them with literal separators (`"3 Dec" + ", " + "14:02"`), instead of letting
+`toLocaleString` apply the locale's own date-time pattern.
+
+**Why.** Two reasons.
+1. Under the source's option bags (`{day:"numeric", month:"short", hourCycle:"h23"}`) `en-US`
+   renders `"Dec 3, 14:02"` / `"Thu, Dec 3"`, while every rendered example in the design specs is
+   day-then-month: `"3 Dec, 14:02"` (51 §8.5) and `"Fri 2 Jan"` (54 §…). `en-GB` reproduces the
+   design; `en-US` would be a visible regression on every timestamp in the console. 51 §8.5 names
+   `en-GB` explicitly for exactly this reason.
+2. Pinning the locale alone is **not** sufficient. CLDR changed `en-GB`'s date-time connector from
+   `", "` to `" at "`, so `toLocaleString` returns `"3 Dec, 14:02"` on an older ICU and
+   `"3 Dec at 14:02"` on a current one — verified: Node 20 and Bun 1.3 disagree on this machine.
+   The server and the browser do not ship the same ICU, so a locale-supplied connector
+   reintroduces the hydration mismatch this module exists to remove. Only the month and weekday
+   abbreviations are still taken from the locale.
+
+**Consequences.** `lib/format/time.ts` is the only file allowed to decide a date separator. A
+`check-verbatim`-style assertion on `"3 Dec, 14:02"` is now stable across runtimes.
+
+---
+
+## 2026-12-25 — 9. Every time formatter takes `now` and `timeZone`; `ymd` takes milliseconds
+
+**Contract.** 51 §1 defines `ago(t)`, `dt(t, sec)`, `hms(t)`, `dayS(t)`, `ymd(d: Date)`.
+
+**What we do instead.**
+`ago(t, now)`, `dt(t, timeZone, seconds?)`, `hms(t, timeZone)`, `dayS(t, timeZone)`,
+`ymd(t: Ms, timeZone)`.
+
+**Why.** §1.4 / §5.2: the wall clock is a parameter, never an ambient read. `ago` called
+`Date.now()` internally and the other four resolved the calendar in the *machine's* zone, which
+fails the prerender under `cacheComponents` and mismatches on hydration. `ymd` additionally had to
+stop taking a `Date`, because `getFullYear/getMonth/getDate` are machine-zone reads with no
+timezone parameter — it now resolves the calendar day in the zone it is given, which is what
+`Clock.timeZone()` supplies.
+
+**Consequences.** Call sites pass `clock.timeZone()`. The engine's `ymd(new Date(x))` becomes
+`ymd(x, tz)`.
+
+---
+
+## 2026-12-25 — 10. `num()` added to `lib/format/number.ts`
+
+**Contract.** §2 lists `number.ts  # pct every money usd  (locale PINNED)`.
+
+**What we do instead.** A fifth export, `num(n)` = `n.toLocaleString("en-US")`.
+
+**Why.** The source calls bare `toLocaleString()` in places that are not `money`/`usd` — the Plans
+table (`p.monitors`, `p.paid`), `c.total.toLocaleString() + " ms"`, and several counters (51 §2,
+53 §…, 55 §…). Those are locale-dependent (`1,000` vs `1.000`) and would have become five
+unpinned call sites. `PLAN_ROWS` in `lib/constants/domain.ts` already uses it.
+
+---
+
+## 2026-12-25 — 11. `PRICE` lives in `lib/config.ts`, `HOME_URL` is `/`
+
+**Contract.** §2 lists `config.ts  # HOME_URL, AFTER_AUTH, SIGNUP_URL, GOOGLE_CLIENT_ID` and
+`constants/domain.ts  # REGIONS TYPES LIGHT WEB CAUSE REASON PLANS PLAN_ROWS IVS`. 51 §0 flags
+`HOME_URL` as UNCLEAR ("`/` or `/index.html`").
+
+**What we do instead.** `PRICE` is exported from `lib/config.ts`, not `constants/domain.ts`.
+`HOME_URL` resolves to `ROUTES.home` (`/`).
+
+**Why.** `PRICE` is one of the two values in 51 §0 "Settings you may want to change", next to
+`HOME_URL`, and is the only constant in the domain set a deployer is expected to edit — it belongs
+with the other deployer-facing settings, not with the frozen word lists. `/` is the only
+`HOME_URL` that exists in this app's route map (§3); `index.html` was a flat-file artefact.
+
+**Consequences.** The Plans view imports `PRICE` from `@/lib/config`, and `PLANS`/`PLAN_ROWS` from
+`@/lib/constants`.
+
+---
+
+## 2026-12-25 — 12. `lib/env.ts` augments `NodeJS.ProcessEnv`
+
+**Contract.** §8.3 turns on `noPropertyAccessFromIndexSignature`.
+
+**What we do instead.** `lib/env.ts` declares the five `NEXT_PUBLIC_*` keys on
+`NodeJS.ProcessEnv` in a `declare global` block.
+
+**Why.** With that flag on, `process.env.NEXT_PUBLIC_API_URL` is a TS4111 error and the only
+TS-clean alternative is `process.env["NEXT_PUBLIC_API_URL"]` — which is not guaranteed to be
+statically replaced by the bundler, so the value would silently be `undefined` in the browser.
+Declaring the keys keeps the literal member-expression form the replacement depends on.
+
+**Consequences.** Adding a public env var is two lines in `lib/env.ts` (the declaration and the
+read) plus one in `.env.example`.
+
+---
+
+## 2026-12-25 — 13. `lib/constants/world-map.ts` exports only `LAND`
+
+**Contract.** §2: `world-map.ts  # the ~4KB LAND `d` string, byte-for-byte, never edited`.
+
+**What we do instead.** The file contains `LAND` and nothing else. The companion `POS` table
+(marker cx/cy plus label left/top percentages, `index-3.html` line 1216) and the
+`viewBox="0 0 720 330"` are **not** here.
+
+**Why.** §4.7 says geometry is data and lives in a `*.data.ts` beside the component that renders
+it, and `POS` is only ever read by `features/console/kit/WorldMap`. Keeping the frozen path alone
+in this file also keeps "never edited" literally true. The measured size is ~2 KB, not ~4 KB.
+
+**Consequences.** Whoever writes `WorldMap` owns `POS` and the viewBox; they must not re-type
+`LAND`.
+
+---
+
+## 2026-12-25 — 14. `.btn:disabled` and `.tag .spin` live in `styles/primitives.css`
+
+**Contract.** `styles/README.md` (the §4.9.3 parity table) assigns `.btn:disabled` to
+`styles/site/01-base.css`, in the A-only list. `.tag .spin` is in neither surface's list and in
+no file at all — 00 §6.3 gives it the resolution "Keep A's rule" but nothing claims it.
+
+**What we do instead.** Both rules are appended below the F4 insertion point in
+`styles/primitives.css`, byte-for-byte as authored in A §2:
+
+```css
+.btn:disabled{opacity:.75;cursor:default}
+.tag .spin{width:10px;height:10px}
+```
+
+**Why.** 00 §6.3's resolution for each is *global*, not surface-only: "Keep A's disabled rule
+globally" and "Keep A's rule". Both are consumed by a `components/kit/**` primitive that ships on
+both surfaces — `Button`'s `disabled` pass-through, and `Tag` wrapping a `Spinner` (A line 2750
+sets `className = "tag"` and injects `<span class="spin">`). Left in `styles/site/`, a disabled
+console button renders at full opacity with a pointer cursor; B's own answer to that was one
+hand-written `style="opacity:.5"` on a single `<button>` (B line 1285), which is not a rule we
+want to re-derive at every call site.
+
+The surface-only primitives whose 00 §6.3 resolution really is surface-only stay where the parity
+table puts them: `.btn-d` and `button.chip` in `styles/app/01-base.css`, `.fake`, `.ticks`,
+`.ic.logo` and `.join*` in `styles/site/01-base.css`. `Button` emits the `btn-d`, `fake` and
+`pulse` class names, but their declarations stay with their surface.
+
+**Consequences.** If `styles/site/01-base.css` also carries `.btn:disabled`, the duplicate is
+harmless — identical declarations, and `upc.surface` wins over `upc.primitives` anyway — but it
+should be dropped from the site sheet and the `styles/README.md` row amended in the same pass.
+`check-css-parity.ts` is a presence check, so it does not fail on either arrangement.
+
+---
+
+## 2026-12-25 — 15. `Button`'s props are a discriminated union, not an intersection
+
+**Contract.** §6.1: `{ label; kind?: "btn-f"|"btn-t"|"btn-d"; small?: boolean; icon?: IconName;
+fake?: boolean } & ButtonHTMLAttributes`.
+
+**What we do instead.** `ButtonProps | FakeButtonProps`, discriminated on `fake`. The non-fake
+member carries `Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "type">`
+plus a narrowed `type?: "button" | "submit" | "reset"`; the fake member carries only the six
+presentational props. A `pulse?: boolean` prop is added to both.
+
+**Why.** `fake` renders `<span class="btn … fake" aria-hidden="true">` (A §2, architecture §6.2),
+which cannot host `onClick`, `disabled`, `form` or `type`. A plain intersection type-checks
+`<Button fake onClick={…} />` and then silently drops the handler on a `pointer-events:none`
+element — exactly the bug the `fake` class exists to make visible. `className` and `children` are
+omitted because the kit composes the former through `cx()` and takes the body as `label`.
+
+`pulse` is the A §5 `.pulse` ring on the demo's "Roll back #482" button (A line 1833). It is a
+real state of the shared `.btn`, it has no other owner, and §6.1's row simply does not mention it.
+
+---
+
+## 2026-12-25 — 16. `Tag` takes a `dot` prop; the `<i/>` is mandatory only by default
+
+**Contract.** §6.1: `Tag` — `{ status: Status|string; text?: ReactNode }` — "empty `<i/>` dot is
+mandatory". 52 §1.3's builder always emits it.
+
+**What we do instead.** `TagProps` gains `dot?: boolean`, defaulting to `true`. The default is
+the contract; only surface A's untoned pills pass `dot={false}`.
+
+**Why.** In A the dot tracks the tone exactly. All nine toned pills are
+`<span class="tag ok|warn|bad"><i></i>…`, and all six untoned ones —
+`index.html` lines 2426–2431, the "what we will never do" rules: "No data",
+"Skipped, already resolved", "Tested before it is saved", "A gap, not an outage",
+"Resumes from now", "A second cloud" — are `<span class="tag">…` with **no `<i>` at all**.
+Without an opt-out those six render an extra 6px `currentColor` disc plus a 6px gap, which is a
+visible departure from the source. They cannot route around `Tag` either: §4.9.1's ESLint rule
+forbids the literal `className="tag"` anywhere outside `components/kit/**` and
+`features/*/kit/**`, and §6.2's site-kit inventory has no pill of its own.
+
+B is unaffected: `tag()` is the only producer there, it always emits the dot, and it emits it for
+unknown statuses too — so the rule is *not* "dot iff tone", which is why the prop is explicit
+rather than derived from `toneOf(status)`.
+
+**Revisit.** If `features/site/kit/` ever grows its own untoned `Pill`, drop `dot` and make the
+`<i/>` unconditional again.
+
+---
+
+## 2026-12-25 — 17. Two methods §5.5 omits: `monitors.rotateCheckin` and `statusPages.verifyDomain`
+
+**Contract.** §5.5 prints `MonitorRepository` and `StatusPageRepository` in full. Neither has a
+rotate-check-in method and neither has a domain-verify method.
+
+**What we do instead.** `MonitorRepository` gains
+`rotateCheckin(id: string): Promise<Result<Monitor>>` and `StatusPageRepository` gains
+`verifyDomain(pid: string, did: string): Promise<Result<StatusPage>>`.
+
+**Why.** Both are specified views with no other way to reach the server. 53 §5.7's `ACT.rotate`
+confirms *"Rotate the check-in address? The old one stops working at once."*, then bumps
+`m.spec.checkin_rev` and audits `monitor.rotate_checkin` — a distinct verb with a distinct
+confirm dialog and a distinct audit row, not a `PATCH` of `spec`. 54 §12.1's
+`ACT["check-domain"]` flips a `StatusDomain` from `pending` to `live` and toasts
+`"Record found. … is live."`. Routing either through `update`/`upsertPage` would make the view
+send a whole document to express a one-word intent, and would lose the audit verb.
+
+**Consequences.** `lib/api/http/endpoints.ts` carries
+`POST /v1/monitors/{id}/rotate-checkin` and
+`POST /v1/status-pages/{pid}/domains/{did}/verify`; both are implemented in `createHttpApi`.
+
+**Revisit.** Nothing to undo — this is the "+1 repository line per stream" edit §10.2 already
+budgets for, applied up front because the two views are specified today.
+
+---
+
+## 2026-12-25 — 18. `oncall.sendCode` returns the demo code instead of `void`
+
+**Contract.** §5.5: `sendCode(contactId: string): Promise<Result<void>>`.
+
+**What we do instead.** `sendCode(contactId: string): Promise<Result<VerificationCodeSent>>`,
+where `VerificationCodeSent` is `{ readonly demoCode: string }`. A real backend texts the code
+and answers `demoCode: ""`.
+
+**Why.** 54 §10.4 has `ACT["send-code"]` generate the six digits with
+`String(100000 + Math.floor(Math.random() * 9e5))`, keep them in `ui.code[id]`, and show
+`Demo: the text would read “Your uptime code is <code>”.` The view cannot generate them itself:
+§5.2 and the `no-restricted-syntax` rule make `Math.random()` an ESLint error outside
+`lib/api/mock/**`. The only place allowed to produce the digits is the mock, so the mock has to
+be able to hand them back. `void` makes the specified toast unimplementable.
+
+**Consequences.** The view reads `res.data.demoCode` and branches on the *value*, never on
+`capabilities.kind` — an HTTP backend returning `""` simply renders no demo toast, which is the
+correct production behaviour. The five-wrong-tries counter stays in `ui.tries[id]` as specified.
+
+**Revisit.** When a real backend lands, nothing changes: the field is already `""` there. It can
+be dropped altogether once the demo toast is retired.
+
+---
+
+## 2026-12-25 — 19. `lib/api/mock/createMockApi.ts` carries no `import "client-only"`
+
+**Contract.** §7.1 rule 6: *"`import "server-only"` on `lib/api/server.ts`; `import "client-only"`
+on `lib/store/**` and `lib/api/mock/createMockApi.ts`."*
+
+**What we do instead.** `lib/api/server.ts` gets its `import "server-only"`. `lib/store/**` is not
+ours. `lib/api/mock/createMockApi.ts` gets **no** directive and stays isomorphic.
+
+**Why.** The two rules contradict each other. §5.7 — printed as code, and implemented verbatim —
+has `getPublicStatusPage()` and `getAckSnapshot()` call `createApi(quantise(systemClock))` inside
+a `use cache` scope, and `createApi` builds the mock whenever `NEXT_PUBLIC_API_URL` is `""`,
+which is the shipped config. `client-only` throws at module evaluation on the server, so
+honouring §7.1.6 would make `/status/[slug]` and `/ack/[id]` — the only two routes §5.7 exists
+for — fail to render in exactly the configuration we ship. §5.8 also states the engine *"is pure
+given a `Clock`"*, which is the definition of isomorphic, and §5 opens by requiring `UpcauseApi`
+to be *"safe in a Server Component and in the browser"*.
+
+**Consequences.** The mock is importable from a Server Component. The protection §7.1.6 was
+reaching for is already provided by the seam's own ESLint rule — nothing outside `lib/api/` may
+import `@/lib/api/mock/*` — plus §7.1.2's placement of `ConsoleProvider` in
+`(app)/(console)/layout.tsx`, which keeps the store off `/plans`, `/status/[slug]` and `/ack/[id]`.
+The mock must therefore stay free of `window`, `document` and `localStorage` at module scope;
+timers and listeners belong in the console store, which *is* `client-only`.
+
+**Revisit.** If `/status/[slug]` and `/ack/[id]` are ever served only by a real backend, add the
+directive back and delete the mock's `publicPage` / `ack.snapshot`.
+
+---
+
+## 2026-12-25 — 16. `app/not-found.tsx` does **not** render its own `<html>`/`<body>`
+
+**Contract.** §2's tree: "`not-found.tsx` — renders its OWN `<html>`/`<body>`; server + `<Link>`
+only". §3's route map repeats it for the "unknown URL" row.
+
+**What we do instead.** `app/not-found.tsx` renders a single `<div lang="en">` wrapper and
+nothing above it. `app/global-error.tsx` keeps its own `<html>`/`<body>`, exactly as specified.
+
+**Why.** Two separate mountings make a second `<html>` wrong, and only one of them is obvious.
+
+1. The `/_not-found` route. `createPagesMapping` always registers that entry as Next's **built-in**
+   module, so `isAppBuiltinPage(pagePath)` is `true` for it whether or not we ship a custom
+   `not-found.tsx` (`next/dist/build/webpack/loaders/next-app-loader/index.js:127`). With no
+   `app/layout.tsx` — and §2 deletes it, because the two root layouts live in route groups — the
+   loader therefore takes the `isDefaultNotFound && !layoutPath` branch at line 369 and injects
+   `next/dist/client/components/builtin/layout.js`, which is literally
+   `<html><body>{children}</body></html>`. Our file is mounted as the *page* inside it.
+   `global-error.tsx` has no such problem: line 517 **removes** the layout for the
+   `/_global-error` route, which is why that file does own its document.
+2. The boundary mounting. `app/not-found.tsx` is also the `notFound()` boundary for any segment
+   without a closer one — the loader explicitly declines to give `(site)` its own default when a
+   root one exists (line 349–356). There it renders *inside* `app/(site)/layout.tsx`'s `<body>`.
+
+In both cases a second `<html>` nests one document inside another: the parser flattens it, React
+hydrates the un-flattened tree, and the page client-renders from scratch.
+
+**Consequences.**
+
+- The injected `<html>` is bare, so `not-found.tsx` supplies the three things a root layout would
+  have: `lang="en"` and `fontVariables` on its wrapper `<div>`, and `<ThemeScript />` as that
+  div's first child (still before the panel paints). It imports `styles/globals.css` itself.
+- `<meta charset>`, the viewport and `theme-color` still come from the Metadata API: the file is
+  the `page` module of `/_not-found`, so its `metadata` and `viewport` exports *are* collected.
+- `ErrorPanel`'s `full` variant is `position:fixed;inset:0` rather than `min-height:100dvh`,
+  because that bare `<body>` has no `body{margin:0}` from any surface sheet.
+
+**Revisit.** `experimental.globalNotFound: true` + `app/global-not-found.tsx` is the Next 16 file
+that really does own its document for a multi-root-layout app (same loader, lines 457–468). It is
+one `next.config.ts` line plus a file move; take it when the flag stabilises, and the 404 gets a
+proper `<html lang="en" data-theme="dark">` back.
+
+---
+
+## 2026-12-25 — 17. CSS Modules are read as `s["wrapper"]`, not `s.wrapper`
+
+**Contract.** §4.6: "Class names `camelCase`, accessed as `s.wrapper`".
+
+**What we do instead.** `s["panel"]`, `s["bar"]`, … Class names stay camelCase.
+
+**Why.** §8.3 turns on `noPropertyAccessFromIndexSignature`, and the generated type for a CSS
+Module default export is `{ readonly [key: string]: string }`. `s.panel` is TS4111 — the two
+rules in the contract cannot both hold. The compiler flag is the one with teeth, so dot access
+loses.
+
+**Revisit.** A `*.module.css.d.ts` generator that emits named keys instead of an index signature
+would make `s.panel` legal again and is worth doing if modules ever spread beyond
+`components/feedback/**`.
+
+---
+
+## 2026-12-25 — 18. `components/a11y/` has a barrel
+
+**Contract.** §2's tree lists `components/a11y/{SkipLink,SrOnly,LiveRegion}.tsx` with no
+`index.ts`, and the note under it says exactly one barrel per *kit* directory.
+
+**What we do instead.** `components/a11y/index.ts` re-exports the three components and their prop
+types, mirroring `components/theme/index.ts`, which the same tree does list.
+
+**Why.** Both root layouts import two or three of these together; the directory is a fixed set of
+three document-level primitives with no cross-surface split, so there is no chunk to keep apart —
+which is the only thing the no-barrel rule protects. `components/feedback/**` deliberately has
+**no** barrel: `Skeleton` is imported by `loading.tsx` files and `ErrorPanel` by error boundaries,
+and those should not pull each other in.
+
+---
+
+## 2026-12-25 — 20. `lib/store/ui-state.ts` carries no `import "client-only"`
+
+**Contract.** §7.1 rule 6: `import "client-only"` on `lib/store/**`.
+
+**What we do instead.** The six stateful modules (`createStore`, `consoleStore`, `useConsole`,
+`permissions`, `toastStore`, `dialogStore`) each carry `"use client"` **and**
+`import "client-only"`. `ui-state.ts` carries neither.
+
+**Why.** `ui-state.ts` is a type surface plus one frozen literal — no listeners, no timers, no
+DOM, no React. Server files legitimately need its shapes (`UiState`, `ChatTurn`) to type props
+they hand down into client trees, and a barrel that drags `client-only` into the RSC graph turns
+an erased `import type` into a build failure the moment anyone re-exports it. The rule exists to
+stop the *store* reaching the server; a frozen object cannot.
+
+**Consequences.** `lib/store/index.ts` is itself client-only by transitivity. Server files import
+`@/lib/store/ui-state` by path, which the barrel's header says.
+
+**Revisit.** If `initialUi` ever grows a non-serialisable member, this module stops being data
+and the exemption should go with it.
+
+---
+
+## 2026-12-25 — 21. `UiState` carries `secret` and `dry`, and types `chat`, `draft`, `pendingMon`
+
+**Contract.** 51 §3 fixes the `ui` literal at eighteen keys and types `chat` as `unknown[]`,
+`draft` as `unknown | null` and `pendingMon` as `unknown | null`.
+
+**What we do instead.** The eighteen keys keep their names and their initial values exactly.
+Two more are declared with initial values `secret: ""` and `dry: false`, and the three `unknown`s
+become `readonly ChatTurn[]`, `PolicyInput | null` and `MonitorInput | null`.
+
+**Why.** `ui.secret` (55 §C.2) and `ui.dry` (55 §C.3) are real members of the same object — the
+source simply assigns them into existence at runtime, which TypeScript does not allow. Declaring
+them is the only way to keep the settings views compiling, and omitting them would push two
+pieces of console state into an unmanaged second store. The three `unknown`s are typed because
+every consumer already knows the shape: the assistant transcript is a token list (55 §B.2), the
+policy draft is exactly what `oncall.putPolicy` takes, and `pendingMon` is exactly what
+`readMonitor()` produced and `saveMonitor()` consumes. Leaving them `unknown` would make every
+read a cast, which is strictly worse than a wrong-but-checkable type.
+
+**Revisit.** If a second kind of wizard starts using `ui.draft`, widen it to a discriminated
+union rather than back to `unknown`.
+
+---
+
+## 2026-12-25 — 22. The console snapshot is `{ ui, rev }`; `db` is not in it
+
+**Contract.** §5.9: `type Snapshot = { db: Db; ui: UiState; rev: number }`, seeded by
+`seedOnce(clock)` calling `seed(clock)`.
+
+**What we do instead.** `ConsoleSnapshot` is `{ ui, rev }`. `seedOnce(clock)` builds the seam
+(`createApi(clock)`), keeps it in a module-level singleton behind `consoleStore.getApi()`, and
+subscribes to it so `rev` bumps on every api notification as well as on every `ui` write.
+
+**Why.** The `Db` lives in `lib/api/mock/db.ts`, and §7.1 plus `eslint.config.mjs` object 2 ban
+importing `@/lib/api/mock/*` from anywhere except the seam — so the store cannot name the type,
+let alone hold the value. §5.6's `createApi()` is the sanctioned way to reach the same data, and
+§5.5's `subscribe()` / `getVersion()` exist precisely so a store can track it without knowing
+which implementation it has. `rev` keeps doing the job §5.9 gave it: one number that changes
+whenever a view's reads may have gone stale.
+
+**Consequences.** Views read domain data through `useApi()` (or `api()`), never off the snapshot.
+`getServerSnapshot()` still returns `null`, so §5.9's actual point — the hydration contract — is
+unchanged. The mock's `db` module is a process-wide singleton (§5.8), so a view that reaches the
+seam directly still sees the store's data.
+
+**Revisit.** If a `Db` DTO is ever published from `contracts/`, the snapshot can carry it.
+
+---
+
+## 2026-12-25 — 23. `can()` and `need()` take the actor's role as a parameter
+
+**Contract.** 51 §6: `can = (r) => RANK[me().role] >= RANK[r]` and
+`need = (r) => can(r) || (toast(…), false)` — one argument, the actor read from `db`.
+
+**What we do instead.** `can(actor, required)` and `need(actor, required)`, where `actor` is
+`Role | undefined` and `undefined` ranks below `viewer`.
+
+**Why.** `can()` must be pure and safe to call during render. The source's one-argument form
+reads module-level mutable state, which here would mean reaching through the seam into a session
+read — an impure, async, implementation-aware call in the middle of a render function. Passing
+the role keeps the comparison a pure function of its arguments, and the caller already has the
+session it rendered the page from. `undefined` is ranked lowest so a view that renders before
+the session resolves denies rather than grants.
+
+**Consequences.** `need()` keeps the side effect and the verbatim copy
+(`"This needs the " + r + " role."`, tone `bad`), and in development throws if it is called
+during a render pass.
+
+---
+
+## 2026-12-25 — 24. `lib/store/` and `features/console/overlays/` have barrels
+
+**Contract.** §2: "Exactly one barrel per kit directory (`components/kit`, `features/site/kit`,
+`features/console/kit`, `lib/api/contracts`); everything else is imported by path."
+
+**What we do instead.** `lib/store/index.ts` and `features/console/overlays/index.ts` re-export
+their directories, alongside the by-path imports that every internal reference still uses.
+
+**Why.** Both directories are small fixed sets whose members are already in the same chunk:
+every console client component holds the store, and `DialogHost` already imports `Dialog` and
+`ConfirmDialog`. The no-barrel rule protects against Turbopack pulling a marketing section into
+a console chunk, and neither directory can do that — `eslint.config.mjs` already names
+`./overlays` as a permitted cross-slice target, which is the same judgement. Precedent:
+entry 18, `components/a11y/`.
+
+**Consequences.** `lib/store/index.ts` is client-only by transitivity (entry 20); server files
+import `@/lib/store/ui-state` by path. Internal imports inside each directory stay relative, so
+neither barrel can create a cycle.
+
+---
+
+## 2026-12-25 — 25. The engine resolves wall-clock dates in an explicit zone, not the host's
+
+**Contract.** §5.8: "`seed.ts` is `seed()` verbatim with `clock` injected"; 51 §5/§7 build local
+`Date`s with `setHours`, `getDay`, `getHours` and `new Date(start + "T00:00:00")`.
+
+**What we do instead.** `engine/oncall.ts` exports `partsIn`, `offsetAt`, `fromLocal`,
+`localMidnight` and `atLocalTime`, and every calendar question in `seed()`, `rota()`, `beats()`
+and `dayBars()` goes through them with `clock.timeZone()` as the zone. The algorithms are
+otherwise unchanged, including `rota()` resolving in the VIEWER's zone rather than
+`schedule.tz`.
+
+**Why.** `Clock` injects the instant but not the zone, and the host's zone is exactly the thing
+that differs between the server, the browser and CI. Without this, `seed()` produces different
+timestamps on a server than in the browser that hydrates it, and `engine/**` is not unit-testable
+with `frozenClock(t, "UTC")` — which §5.8 calls "the single highest-value test surface in the
+build". A spring-forward wall time that does not exist is shifted forward, matching `Date`.
+
+**Consequences.** The primitives live in `oncall.ts` because that is the calendar module and the
+ownership list adds no file for them; `seed.ts`, `checks.ts` and `uptime.ts` import from it.
+
+---
+
+## 2026-12-25 — 26. `breakMonitors` is split into `startBreak` + `confirmBreak`
+
+**Contract.** 51 §7.7 has one `breakMonitors(ids, cause, sev)` that marks the monitors
+`suspect`, then opens the incidents inside a `setTimeout(…, reduce ? 0 : 2600)`.
+
+**What we do instead.** `engine/incidents.ts` exports `startBreak` (synchronous, returns the
+eligible monitors and the phase) and `confirmBreak` (the quorum answer). The timer lives in
+`repositories/demo.ts`, which schedules `confirmBreak` after `CONFIRM_DELAY_MS = 2600` and
+touches the version both times.
+
+**Why.** The engine must stay pure and testable, so a timer cannot live in it. The `reduce ? 0`
+collapse is unreachable from behind the seam — `prefers-reduced-motion` is a browser query and
+`DemoRepository.breakMonitors` has no parameter for it; adding one would put a presentation
+concern into the contract. The toasts 52 §6 specifies were already the dialog's job.
+
+**Revisit.** If a reduced-motion user should see the confirmation instantly, the cleanest fix is
+a `confirmDelayMs` on `MockApiOptions` set from `lib/api/index.ts`, which the seam does not do
+today.
+
+---
+
+## 2026-12-25 — 27. Five repositories carry a second repository each
+
+**Contract.** §2 lists exactly eleven files under `lib/api/mock/repositories/`.
+
+**What we do instead.** `incidents.ts` also exports `createAckRepository`; `insights.ts` also
+exports `createReportRepository`; `settings.ts` exports the team, key, SSO, audit, plan **and**
+group repositories; `statusPages.ts` holds both the admin side and the public snapshot.
+
+**Why.** §5.5 declares eighteen repositories against eleven files, so some had to double up. Each
+pairing follows the spec's own grouping: `AckRepository` is a read over `db.incidents`,
+"Reports" is an Insights tab (55 §A.5), and "Groups and tags" is a Settings tab (55 §C.8).
+
+---
+
+## 2026-12-25 — 28. The contact verification code lives in the repository, not in `Db`
+
+**Contract.** 54 §10.4 keeps the six digits in `ui.code[id]` and the attempt count in
+`ui.tries[id]`.
+
+**What we do instead.** `repositories/oncall.ts` holds both in a `Map` in its closure.
+`sendCode` derives the digits from `noise(hash(contactId) + clock.now())` rather than
+`Math.random()`, and returns them as `VerificationCodeSent.demoCode` (entry 18).
+
+**Why.** `ui` is store state on the client; the seam has no access to it, and a real backend
+never puts a verification code in the client's hands. Keeping it behind `verifyContact()` means
+the five-tries rule is enforced where it belongs. `Math.random()` is banned under
+`lib/api/mock/**` by §5.8's determinism rule.
+
+---
+
+## 2026-12-25 — 29. A region-less monitor's chart points are 0, not `-Infinity`
+
+**Contract.** 51 §7.13 computes each bucket as `Math.max(...rs.map(…))`, which is `-Infinity`
+when `m.regions` is empty.
+
+**What we do instead.** `engine/chart.ts` returns `v: 0` for those buckets. `max` is still
+`null`, which is what tells the view to render the "No data in this range yet." empty state.
+
+**Why.** The source returned early with an HTML string and never serialised those points.
+`ChartSeriesDto` is declared JSON-identical to `ChartSeries` (`contracts/wire.ts`), and
+`-Infinity` does not survive `JSON.stringify`, the RSC payload or a `use cache` scope. No view
+can observe the difference, because `max === null` short-circuits the render.
+
+---
+
+## 2026-12-25 — 30. `MonitorQuery.status` cannot express "problem" or "paused"
+
+**Contract.** §5.4 freezes `status?: "all" | MonitorStatus`. 53 §4.3's filter bar offers
+`all | problem | up | pending | paused`.
+
+**What we do instead.** `monitors.list()` compares `q.status` against `mstat(m)`, so `"paused"`
+works at runtime even though the declared type excludes it. `"problem"` (down ∪ degraded ∪
+suspect) is not expressible and must be filtered by the view.
+
+**Why.** The query type is frozen by the contract and is not ours to widen. Comparing against
+`mstat` rather than `m.status` costs nothing and makes the one filter that is only a type
+problem work.
+
+**Revisit.** Widening to `"all" | DisplayStatus | "problem"` is a one-line change in
+`contracts/queries.ts` once the backend's filter vocabulary is known.
+
+---
+
+## 2026-12-25 — 31. Six console-kit signatures are wider than §6.3 lists
+
+**Contract.** §6.3 gives `Waterfall` `{ dns; tcp; tls; ttfb }`, `Beats` `{ beats }`, `DayBars`
+`{ bars }`, `WeeklyBars` `{ values }`, `UptimeBars` `{ days }`, `Plot` `{ series }` and `Dot`
+`{ status }`.
+
+**What we do instead.** Each gains the inputs its own markup needs and nothing more:
+
+| Component | Added | Why the listed props cannot produce the markup |
+| --- | --- | --- |
+| `Waterfall` | `total` | 53 §3.3's widths are `100 * v / max(c.total, 1)`; the four phases do not sum to `c.total` |
+| `Beats` | `timeZone` | the `<li>` text is the beat's weekday abbreviation |
+| `DayBars` | `timeZone`, `label` | 51 §7.12's `title` is `"3 Dec: 99.98%"`; `.ubars` is `role="img"` and must be named |
+| `WeeklyBars` | `titles?`, `label?`, `axisFrom?`, `axisTo?` | 55 §A.3.2's per-bar `title` is `"Week of {dayS}: {n}"`, and the `.axis-row` is part of the same `.bb` |
+| `UptimeBars` | `label`, `titles?` | same `role="img"` naming; `titles` is how `DayBars` feeds it |
+| `Plot` | `rangeKey` | the axis row's left label is the literal `"{range} ago"` |
+| `Dot` | `tone?`, `label?` | 55 §A.4.4 writes `dot ${x.tone \|\| "ok"}` from a pass-rate band, which is not a `TONE` status |
+
+**Why.** The alternative is formatting in the view and passing pre-rendered strings, which would
+put `.ubars`/`.wbars`/`.mk-l` markup — and the 99.95 / 99 thresholds — outside the kit, against
+§4.9.1. None of the added props carry domain logic: they are a time zone, a label and a scale.
+
+---
+
+## 2026-12-25 — 32. Form fields are wired with `aria-describedby`, and `.checks` is a named group
+
+**Contract.** 52 §1.16's `fld()` emits no `aria-describedby`, and the `checks` group's `<span
+class="lbl">` is associated with nothing. §4.10 only requires `aria-invalid="true"`.
+
+**What we do instead.** Every control points at `f-{name}-err` and, when there is one,
+`f-{name}-hint`. The `.checks` wrapper is `role="group"` with `aria-labelledby` pointing at the
+`.lbl` span and the same `aria-describedby`. The ids are additions; no class, element or
+existing attribute changed, and the `.errm` slot stays truly empty so `.errm:empty` still hides
+it.
+
+**Why.** The error text is the only thing that explains a rejected field, and in the source it
+reached a screen reader by luck of proximity. A checkbox group with no accessible name is the
+one real a11y hole in `fld()` — "Check from" would have been announced as three unlabelled
+boxes.
+
+**Revisit.** Nothing; this is additive. If `scripts/check-css-parity.ts` ever grows an
+attribute-level diff, these four ids are the expected delta.
+
+---
+
+## 2026-12-25 — 33. `Form.onSubmit` may return an error map, and `errors` may be supplied
+
+**Contract.** §6.3 declares `Form`'s `onSubmit(v): void`.
+
+**What we do instead.** `onSubmit` returns `FormErrorMap | void`; a non-empty map is stored and
+the first errored control is focused. A caller whose validation is asynchronous (53 §5.3 runs a
+real probe before it saves) passes the map down as the optional `errors` prop instead, and the
+focus move happens in an effect.
+
+**Why.** 52 §1.19's `fail()` returns `false` precisely so a validator can `return fail(f, errs)`;
+a `void` callback has nowhere to put the result. `(v) => void` is still assignable, so no call
+site is forced to change.
+
+---
+
+## 2026-12-25 — 34. `data-form` stays on the `<form>` element
+
+**Contract.** §7.1.8 deletes "the `data-act`/`data-in`/`data-form` delegation layer".
+
+**What we do instead.** The delegated `submit` listener and the `FORMS` registry are gone, but
+`<form class="f" data-form="{name}" novalidate>` still carries the attribute, as 52 §1.17
+writes it. `data-act`, `data-in`, `data-id`, `data-x` and `data-show` are **not** emitted
+anywhere.
+
+**Why.** The hard rule is that the emitted DOM matches the spec; what §7.1.8 removes is the
+dispatch mechanism, not the markup. `data-form` is also the only thing that names a form in a
+DOM snapshot, which is what a parity diff reads.
+
+---
+
+## 2026-12-25 — 35. `"3 Dec"` and `"Fri"` are sliced out of `dt()` and `dayS()`
+
+**Contract.** 51 §7.12's bar tooltip is `toLocaleDateString(…, { day: "numeric", month: "short" })`
+and 53 §6.7's beat label is `toLocaleDateString(…, { weekday: "short" })`.
+
+**What we do instead.** `DayBars` takes the head of `dt(at, tz)` (`"3 Dec, 14:02"` → `"3 Dec"`)
+and `Beats` takes the head of `dayS(at, tz)` (`"Fri 2 Jan"` → `"Fri"`).
+
+**Why.** `lib/format/**` is the single place the locale is pinned (entry 8) and is not ours to
+extend in this round. Opening a second `Intl.DateTimeFormat` in the kit would be a second,
+independently-pinnable locale — exactly the drift `lib/format` exists to prevent.
+
+**Revisit.** Add `dayMonth(t, tz)` and `weekdayS(t, tz)` to `lib/format/time.ts` and delete both
+local helpers; the call sites do not otherwise change.
+
+---
+
+## 2026-12-25 — 36. `features/console/shell/` and `features/console/providers/` have barrels
+
+**Contract.** §2: "Exactly one barrel per kit directory (`components/kit`, `features/site/kit`,
+`features/console/kit`, `lib/api/contracts`); everything else is imported by path."
+
+**What we do instead.** `features/console/shell/index.ts` and
+`features/console/providers/index.ts` re-export their directories. Imports *inside* each
+directory stay relative, so neither barrel can create a cycle.
+
+**Why.** Identical to entry 24. Both are small fixed sets that ship in one chunk — the four
+console-frame components are mounted together by `(app)/(console)/layout.tsx`, and the three
+providers by the same file — so neither barrel can pull a marketing section into a console
+chunk, which is the only thing the no-barrel rule protects against. `eslint.config.mjs` already
+names `./shell` and `./providers` alongside `./kit` and `./overlays` as permitted cross-slice
+targets, which is the same judgement already made.
+
+**Consequences.** `app/(app)/(bare)/layout.tsx` imports `BareHeader` through the shell barrel,
+which is why that barrel's header names both layouts.
+
+---
+
+## 2026-12-25 — 37. The palette's "New monitor" action routes instead of opening the form
+
+**Contract.** 52 §5 source 2: the command palette's second source is exactly two hard-coded
+actions, `{ "New monitor", "Action", act: "new-monitor", icon: "plus" }` and
+`{ "Switch theme", "Action", act: "theme", icon: "sun" }`. `ACT["new-monitor"]` opens
+`monitorForm(null)`.
+
+**What we do instead.** The entry ships with its final position, label, subtitle and icon, and
+its `run` is `router.push(ROUTES.monitors)`. "Switch theme" is complete (`toggleTheme`).
+
+**Why.** `monitorForm` is `features/console/monitors/MonitorForm.tsx`, which belongs to stream F
+(§10.2); F8 may not write it. Dropping the row instead would change the palette's source order
+and its nine-result cap arithmetic, which is the part that is hard to re-derive later. Routing
+to the page that will host the form is the closest correct behaviour.
+
+**Revisit.** Stream F replaces one expression in
+`features/console/shell/CommandPalette.tsx` — `run: () => router.push(ROUTES.monitors)` becomes
+`run: openMonitorForm`. Nothing else in the file moves.
+
+---
+
+## 2026-12-25 — 38. `FirstRunDialog` arms `ui.first` and does not open a dialog
+
+**Contract.** §6.4: `FirstRunDialog` — "the `?url=` flow; reads `window.location` in a mount
+effect". 52 §4.2: on the first render of the Monitors page, `render()` clears `ui.first`, opens
+`openDlg("Your first monitor", monitorForm(null, { target: u, name: hostOf(u) }), true)` and
+immediately calls `form.requestSubmit()`.
+
+**What we do instead.** `FirstRunDialog` performs 52 §8's `ui.first = param("url")` — one
+guarded mount effect reading `window.location.search` and writing `ui.first` — and stops there.
+`ConsoleProvider` owns `seedOnce()` and the ⌘K hotkey, so the boot order of 52 §8 is preserved.
+
+**Why.** The dialog's body *is* `monitorForm(…)`, which is stream F's file. Opening a dialog
+with a placeholder body here would consume the one-shot flag (the source clears it before
+opening, precisely so it fires once) and make the specified flow permanently unreachable the
+moment stream F lands. Arming the flag and leaving it set is the only version of this component
+that stream F can finish without undoing work.
+
+**Revisit.** Stream F adds three lines to `FirstRunDialog`: read `ui.first` with
+`useUi`, and in an effect gated on `usePathname() === ROUTES.monitors`, clear it and call
+`openDlg("Your first monitor", <MonitorForm … />, { wide: true })` with the auto-submit.
+
+---
+
+## 2026-12-25 — 39. `SimulationClock` owns `ui.n` only; the engine's tick is behind the seam
+
+**Contract.** §6.4: `SimulationClock` — "`setInterval(tick, 1000)`, cleanup on unmount".
+51 §7.9's `tick()` does two things: it advances an unanswered escalation to its next step, and
+it repaints.
+
+**What we do instead.** The escalation half lives in `lib/api/mock/createMockApi.ts`, which
+starts its own one-second interval on the first `subscribe()` and stops it with the last
+listener; the console store subscribes, so it runs exactly while the console is mounted.
+`SimulationClock` keeps the view half: `ui.n + 1` every 1000 ms.
+
+**Why.** The engine must not depend on a component being mounted — §5.7 renders the same api
+on the server, and §5.8 makes the engine the build's main test surface. Splitting it this way
+also means a `(bare)` route, which has no `SimulationClock` and no store, leaves no timer behind.
+
+**Consequences.** `ui.n` changes once a second, so anything reading the whole snapshot with
+`useConsole()` re-renders at 1 Hz. That is the source's own cadence (`render()` on every 30th
+tick plus every change), but views that only need a filter value should prefer
+`useUi(select)`, which re-renders on value change rather than on `rev`.
+
+---
+
+## 2026-12-25 — 40. The Demo dialog cannot raise two of the toasts 52 §6 implies
+
+**Contract.** 51 §7.7's `breakMonitors` raises three toasts: `"Nothing to break: those monitors
+are not up right now."` when nothing is eligible, `"One region saw a failure. Asking the other
+regions before anyone is told."` at once, and — 2600 ms later —
+`"{n} monitors are down. They share one alert."` / `"Incident opened: {name} is down."`.
+Entry 26 assigns all of them to the dialog.
+
+**What we do instead.** `DemoDialog` raises the immediate `warn` toast, the warning-severity
+toast (`"{name} is slow on 3 checks in a row. A warning opened."`) and both `fixAll` toasts.
+The "nothing to break" toast and the post-confirmation toast are **not** raised.
+
+**Why.** `DemoRepository.breakMonitors` is declared `Promise<Result<void>>` in §5.5's frozen
+contract: it reports neither how many monitors were eligible nor which were still `suspect`
+when the quorum answered, so the dialog has nothing to put in either string. Re-deriving them
+in the UI would mean duplicating `CONFIRM_DELAY_MS` and the eligibility filter outside the
+engine, which is exactly what the seam exists to prevent.
+
+**Revisit.** Widening `breakMonitors` to
+`Promise<Result<{ started: readonly string[]; confirmed: readonly string[] }>>` — or giving it
+a `Result<BreakOutcome>` with the same two lists — restores both toasts with no other change.
+That is a `contracts/api.ts` edit and therefore a dedicated review commit.
