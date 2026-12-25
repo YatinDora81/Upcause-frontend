@@ -61,7 +61,19 @@ export function Dialog({
       ref={ref}
       className={wide ? "wide" : undefined}
       aria-labelledby={IDS.dialogTitle}
-      onClose={onClose}
+      /**
+       * Escape is handled through `cancel`, never `close`.
+       *
+       * `el.close()` fires `close` as a *queued task*, so the cleanup below — which closes the
+       * element before React detaches it — would deliver a `close` event one task later and
+       * clear the store entry. Under StrictMode's double-invoked layout effect that lands
+       * after the second `showModal()`, which is why no dialog in the console could open.
+       * `cancel` fires only for a user dismissal and never for a programmatic close.
+       */
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       // 52 §8 — only a click that lands on the dialog element itself is the backdrop.
       onClick={(event) => {
         if (event.target === ref.current) onClose();
