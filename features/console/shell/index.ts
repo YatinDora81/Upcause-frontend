@@ -5,6 +5,7 @@
  */
 
 export { Sidebar, closeSidebar, toggleSidebar } from "./Sidebar";
+export { Banners } from "./Banners";
 export { Scrim } from "./Scrim";
 export { TopBar } from "./TopBar";
 export { Breadcrumbs } from "./Breadcrumbs";

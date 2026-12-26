@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { DialogHost } from "@/features/console/overlays";
 import { ConsoleProvider, FirstRunDialog, SimulationClock } from "@/features/console/providers";
-import { Scrim, Sidebar, TopBar } from "@/features/console/shell";
+import { Banners, Scrim, Sidebar, TopBar } from "@/features/console/shell";
 import { IDS } from "@/lib/a11y/ids";
 
 /**
@@ -26,6 +26,7 @@ export default function ConsoleLayout({ children }: LayoutProps<"/">): ReactElem
         <div className="main">
           <TopBar />
           <main className="page" id={IDS.main}>
+            <Banners />
             {children}
           </main>
         </div>

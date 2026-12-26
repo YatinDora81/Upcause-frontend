@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Fragment, useEffect, useState, type ReactElement } from "react";
 import { Brand } from "@/components/brand";
 import { Chip, Icon, type ConsoleIconName } from "@/components/kit";
-import { Avatar, Dot } from "@/features/console/kit";
+import { Avatar, Dot, Meter } from "@/features/console/kit";
 import { IDS } from "@/lib/a11y/ids";
 import { HOME_URL } from "@/lib/config";
 import { PLANS } from "@/lib/constants/domain";
 import { LABEL, NAV } from "@/lib/constants/nav";
-import { pageHref } from "@/lib/constants/routes";
+import { pageHref, ROUTES } from "@/lib/constants/routes";
+import { num } from "@/lib/format/number";
 import { cx } from "@/lib/cx";
 import { cap } from "@/lib/format/text";
 import { useHotkey } from "@/lib/hooks/useHotkey";
@@ -39,6 +40,8 @@ interface SidebarData {
   readonly role: string;
   /** `db.incidents.filter(i => !i.resolved).length` — acknowledged still counts as open. */
   readonly open: number;
+  readonly used: number;
+  readonly cap: number;
 }
 
 export function Sidebar(): ReactElement {
@@ -68,14 +71,21 @@ function SidebarChrome({ pathname }: { readonly pathname: string | null }): Reac
     if (!api) return;
     let live = true;
     void (async () => {
-      const [session, incidents] = await Promise.all([api.session.me(), api.incidents.list()]);
-      if (!live || !session.ok || !incidents.ok) return;
+      const [session, incidents, monitors] = await Promise.all([
+        api.session.me(),
+        api.incidents.list(),
+        api.monitors.list(),
+      ]);
+      if (!live || !session.ok || !incidents.ok || !monitors.ok) return;
+      const plan = PLANS[session.data.team.plan];
       setData({
         team: session.data.team.name,
-        plan: PLANS[session.data.team.plan].name,
+        plan: plan.name,
         user: session.data.user.name,
         role: cap(session.data.user.role),
         open: incidents.data.items.filter((incident) => !incident.resolved).length,
+        used: monitors.data.items.filter((m) => !m.byplan).length,
+        cap: plan.monitors,
       });
     })();
     return () => {
@@ -101,10 +111,10 @@ function SidebarChrome({ pathname }: { readonly pathname: string | null }): Reac
         <Brand href={HOME_URL} />
       </div>
 
-      <div className="teamc">
+      <Link className="teamc" href={ROUTES.settings}>
         <b>{data?.team ?? ""}</b>
         {data === null ? null : <Chip label={data.plan} />}
-      </div>
+      </Link>
 
       <nav aria-label="Main">
         {NAV.map(([heading, entries]) => (
@@ -131,11 +141,19 @@ function SidebarChrome({ pathname }: { readonly pathname: string | null }): Reac
       </nav>
 
       <div className="side-foot">
+        {data === null ? null : (
+          <Link className="usec" href={ROUTES.settingsBilling}>
+            <span>
+              {data.used} of {num(data.cap)} monitors
+            </span>
+            <Meter value={`${Math.min(100, (data.used / data.cap) * 100).toFixed(1)}%`} />
+          </Link>
+        )}
         <span className="livep">
           {/* 52 §2 — the source's `<span class="dot ok">` carries no name: the sentence beside
               it already says what it means, so the empty label keeps it out of the a11y tree. */}
           <Dot tone="ok" label="" />
-          Live. Sample data.
+          Checking from 3 regions
         </span>
         <div className="mec">
           <Avatar name={data?.user ?? ""} />

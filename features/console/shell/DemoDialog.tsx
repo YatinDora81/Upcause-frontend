@@ -110,6 +110,59 @@ export function DemoDialog(): ReactElement {
           />
         )}
         <Row
+          title="A storm"
+          description="Every monitor goes down at once: five alerts, then one digest for the team."
+          onClick={() =>
+            run(async (seam) => {
+              const result = await seam.demo.storm();
+              toast(
+                result.ok && result.data
+                  ? result.data + " monitors are going down at once."
+                  : "Nothing is up, so nothing can go down.",
+                result.ok && result.data ? "bad" : "warn",
+              );
+            })
+          }
+        />
+        <Row
+          title="The texts and calls run out"
+          description="The plan's allowance is used up, so the next incident uses other channels."
+          onClick={() =>
+            run(async (seam) => {
+              await seam.demo.exhaustPaid();
+              toast("The texts and calls for this month are used. The next incident uses other channels.", "warn");
+            })
+          }
+        />
+        <Row
+          title="A payment fails"
+          description="The plan stays while it is tried again. Press it again for the next try."
+          onClick={() =>
+            run(async (seam) => {
+              const result = await seam.demo.payFail();
+              if (!result.ok) return;
+              toast(
+                result.data === "free"
+                  ? "There is no paid plan, so no payment can fail."
+                  : result.data === "ended"
+                    ? "The last try failed. The team is on Free now: nothing was deleted."
+                    : "The payment failed. Monitoring carries on.",
+                result.data === "past_due" ? "bad" : "warn",
+              );
+            })
+          }
+        />
+        <Row
+          title="Start again"
+          description="Put the sample data back as it was."
+          onClick={() =>
+            run(async (seam) => {
+              await seam.demo.reset();
+              toast("The sample data is back as it was.", "ok");
+            })
+          }
+        />
+        <Row
           title="Fix everything"
           description="Open incidents resolve, and whoever was told gets a recovery notice."
           onClick={() =>
@@ -137,5 +190,5 @@ export function DemoDialog(): ReactElement {
 }
 
 export function openDemoDialog(): void {
-  openDlg("Demo: break something", <DemoDialog />);
+  openDlg("Try a scenario", <DemoDialog />);
 }
