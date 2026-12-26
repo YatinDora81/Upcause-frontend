@@ -1,10 +1,11 @@
 /* styles/app/06-responsive.css — layer(upc.section). Verbatim port of temp/index-3.html ("B")
-   lines 303–316: all five breakpoints, in source order, desktop-first `max-width` throughout.
+   the @media cascade, in source order, desktop-first `max-width` throughout.
 
    Source order is the mechanism, not a style: R1 (1100) narrows `.sum-f` to 3 columns and R5
    (560) narrows the same selector to 2, so R5 must stay last. Do not re-sort, do not merge,
    and do not convert to min-width without re-deriving every value. */
 
+@media (max-width:1200px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1100px){.sum-f{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1000px){.cols,.cols.eq,.sum-top{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -15,7 +16,8 @@
   .menu-b{display:grid}
   .kbtn{width:32px;padding:0;justify-content:center} .kbtn span,.kbtn kbd{display:none}
   .top{padding:0 14px} .page{padding:20px 14px 72px}
-  .plans{grid-template-columns:minmax(0,1fr)}
+  .meters{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:720px){.hide-s{display:none}.f>.half{grid-column:1/-1}.ed-t{grid-template-columns:minmax(0,1fr) auto}.ed-t .checks{grid-column:1/-1;grid-row:2}.mk-l{display:none}}
+@media (max-width:640px){.plans{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.sum-f{grid-template-columns:repeat(2,minmax(0,1fr))}.sum-top{padding:18px 16px 16px}.sum-f>div{padding:12px 16px}}

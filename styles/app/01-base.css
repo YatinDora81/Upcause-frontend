@@ -29,13 +29,18 @@ code{padding:1px 5px;border-radius:4px;background:var(--s3);font:.88em var(--mon
    styles/site/07-backdrop-override.css so each sheet stays faithful to its own source (§4.4). */
 .box{box-shadow:inset 0 1px 0 var(--hl)}
 button.chip{height:30px;cursor:pointer} button.chip:hover{color:var(--t1);background:var(--s4)}
+.btn:disabled{opacity:.5;cursor:default}
 .btn-d{background:transparent;color:var(--down);box-shadow:inset 0 0 0 1px rgba(var(--downc),.4)} .btn-d:hover{background:rgba(var(--downc),.1)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px} .sb{justify-content:space-between}
 .stack{display:grid;gap:16px;align-content:start}
 .note{padding:10px 12px;border-radius:var(--r2);background:rgba(var(--ink),.05);font-size:13px;color:var(--t3)}
+.note b{font-weight:500;color:var(--t1)}
 .note.bad{background:rgba(var(--downc),.08);box-shadow:inset 0 0 0 1px rgba(var(--downc),.22);color:var(--t2)}
+.note.warn{background:rgba(var(--warnc),.07);box-shadow:inset 0 0 0 1px rgba(var(--warnc),.24);color:var(--t2)}
+.note.ok{background:rgba(var(--upc),.08);box-shadow:inset 0 0 0 1px rgba(var(--upc),.24);color:var(--t2)}
 .dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--t4)}
 .dot.ok{background:var(--up)} .dot.bad{background:var(--down)} .dot.warn{background:var(--warn)}
+.dot.wait{background:var(--t2);animation:blink 1.1s ease-in-out infinite}
 .who{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--s4);font:500 10.5px var(--mono);color:var(--t1)}
 .kv>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid rgba(var(--ink),.09)}
 .kv>div:first-child{border-top:0;padding-top:0}
