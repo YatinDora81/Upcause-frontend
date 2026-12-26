@@ -2132,3 +2132,26 @@ because `docs/engineering/site-parity.md` §5.4 correctly noticed it had been le
 targeted the inner span must target the button instead.
 
 ---
+
+## 2026-12-26 — 125. Console `<select>`s drop native chrome so they sit on the `.in` grid
+
+**Contract.** 50 §4 / B line 247: `.in` is the shared field, and `.in.sel{width:auto;height:34px}`
+is the only extra a toolbar or table select gets. The source leaves the platform caret and
+padding alone.
+
+**What we do instead.** `styles/app/03-forms-dialog.css` adds `select.in` rules:
+`appearance:none`, 32 px right padding, a two-gradient caret in `var(--t3)`, and
+`min-width:112px` on `.in.sel`. Option rows pick up `--card` / `--t1`.
+
+**Why.** On macOS the native control ignores the authored height and padding, draws its own
+caret, and sizes each closed select to its current label. Role menus in the Team table then
+read as three different widths, and every dropdown sits off the neighbouring `.in` / `.btn`
+row. The rest of the console already paints its own chrome; the select was the leftover
+native widget.
+
+**Consequences.** The open menu is still the platform list. A new console `<select>` must
+carry `.in` (and `.sel` when it is not a full-width field) or it will keep the native look.
+
+**Revisit.** If the design later ships a custom listbox, these rules come out with it.
+
+---
