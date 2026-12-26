@@ -12,8 +12,10 @@ import type { DemoCandidates, DemoRepository } from "../../contracts/api";
 import type { Group, Monitor } from "../../contracts/monitor";
 import type { Result } from "../../contracts/result";
 import { ok } from "../../contracts/result";
-import type { MockContext } from "../db";
+import { planOf, type Db, type MockContext } from "../db";
 import { CONFIRM_DELAY_MS, confirmBreak, fixAll, startBreak } from "../engine/incidents";
+import { seed } from "../seed";
+import { failPayment } from "./billing";
 
 export function createDemoRepository(ctx: MockContext): DemoRepository {
   const { db } = ctx;
@@ -48,5 +50,39 @@ export function createDemoRepository(ctx: MockContext): DemoRepository {
         ups.find((m) => m.id === "m_42") ?? ups.find((m) => m.type === "http") ?? null;
       return ok({ one, group, slow });
     },
+
+    async storm(): Promise<Result<number>> {
+      const up = db.monitors.filter((m) => m.status === "up" && !m.paused && !m.byplan);
+      up.forEach((m) => {
+        startBreak(db, [m.id], m.type === "http" ? "http_503" : "timeout", "critical", ctx.clock.now(), ctx.clock.timeZone());
+      });
+      db.storm = { since: ctx.clock.now(), n: Math.max(0, up.length - 5), ended: null };
+      db.incidents.forEach((i, idx) => {
+        if (!i.resolved && idx >= 5) i.storm = true;
+      });
+      ctx.touch();
+      return ok(up.length);
+    },
+
+    async exhaustPaid(): Promise<Result<void>> {
+      db.team.paid_sent = Math.max(db.team.paid_sent, planPaid(db));
+      ctx.touch();
+      return ok(undefined);
+    },
+
+    async payFail() {
+      return ok(failPayment(ctx));
+    },
+
+    async reset(): Promise<Result<void>> {
+      const fresh = seed(ctx.clock);
+      (Object.keys(fresh) as (keyof Db)[]).forEach((key) => {
+        (db as Db)[key] = fresh[key] as never;
+      });
+      ctx.touch();
+      return ok(undefined);
+    },
   };
 }
+
+const planPaid = (db: MockContext["db"]): number => planOf(db).paid;

@@ -19,6 +19,8 @@ import { beats, checksOf } from "../engine/checks";
 import { chart } from "../engine/chart";
 import { nextMonitorId } from "../engine/ids";
 import { dayBars, uptime } from "../engine/uptime";
+import { sitesOf } from "../sites";
+import { applyLimit } from "../engine/limits";
 
 /** 53 §5.2 — non-empty, ≤ 253 chars, no whitespace / `/` `\` `?` `#` `@`, and it has a dot. */
 export const hostOK = (h: string): boolean =>
@@ -291,6 +293,7 @@ export function createMonitorRepository(ctx: MockContext): MonitorRepository {
           i.quiet = true;
         });
       db.monitors = db.monitors.filter((x) => x.id !== id);
+      applyLimit(db);
       pushAudit(db, t, ctx.via, "monitor.delete", id);
       ctx.touch();
       return ok(undefined);
@@ -336,6 +339,10 @@ export function createMonitorRepository(ctx: MockContext): MonitorRepository {
     async dayBars(ids): Promise<Result<readonly DayBar[]>> {
       const ms = ids.map((id) => monOf(db, id)).filter((m): m is Monitor => !!m);
       return ok(dayBars(ms, ctx.clock.now(), ctx.clock.timeZone()));
+    },
+
+    async sites() {
+      return ok(sitesOf(db, ctx.clock.now()));
     },
 
     async rotateCheckin(id): Promise<Result<Monitor>> {

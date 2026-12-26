@@ -25,11 +25,13 @@ import type {
   ApiKeyInput,
   InviteInput,
   SsoConnection,
+  SsoDomain,
   SsoInput,
   Team,
   TeamMember,
 } from "../../contracts/team";
-import { meOf, planOf, pushAudit, userOf, type MockContext } from "../db";
+import { can, meOf, planOf, pushAudit, userOf, type MockContext } from "../db";
+import { applyPlan } from "./billing";
 import { nid } from "../engine/ids";
 import { hash } from "../engine/rng";
 
@@ -159,6 +161,56 @@ export function createSsoRepository(ctx: MockContext): SsoRepository {
       return ok(db.sso);
     },
 
+    async domains(): Promise<Result<readonly SsoDomain[]>> {
+      return ok(db.ssoDomains.map((d) => ({ ...d })));
+    },
+
+    async addDomain(domain: string): Promise<Result<SsoDomain>> {
+      if (!can(db, "admin")) return err("forbidden", 403, "This needs the admin role.");
+      const d = domain.trim().toLowerCase();
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) {
+        return err("validation", 400, "Enter a domain such as example.com.");
+      }
+      if (db.ssoDomains.some((s) => s.domain === d)) {
+        return err("conflict", 409, "That domain is already here.");
+      }
+      const row: SsoDomain = {
+        domain: d,
+        token: "upcause-verify=" + hash(d + String(ctx.clock.now())).toString(16).padStart(8, "0"),
+        ok: false,
+      };
+      db.ssoDomains.push(row);
+      pushAudit(db, ctx.clock.now(), ctx.via, "sso.domain.add", d);
+      ctx.touch();
+      return ok(row);
+    },
+
+    async checkDomain(domain: string): Promise<Result<SsoDomain>> {
+      const row = db.ssoDomains.find((s) => s.domain === domain);
+      if (!row) return err("not_found", 404, "No such domain.");
+      db.ssoTries[domain] = (db.ssoTries[domain] ?? 0) + 1;
+      if (db.ssoTries[domain]! < 2) {
+        return err(
+          "validation",
+          400,
+          "No TXT record at " + domain + " yet. DNS can take a few minutes: check again.",
+        );
+      }
+      const proven = { ...row, ok: true };
+      db.ssoDomains = db.ssoDomains.map((s) => (s.domain === domain ? proven : s));
+      pushAudit(db, ctx.clock.now(), ctx.via, "sso.domain.prove", domain);
+      ctx.touch();
+      return ok(proven);
+    },
+
+    async removeDomain(domain: string): Promise<Result<void>> {
+      if (!can(db, "admin")) return err("forbidden", 403, "This needs the admin role.");
+      db.ssoDomains = db.ssoDomains.filter((s) => s.domain !== domain);
+      pushAudit(db, ctx.clock.now(), ctx.via, "sso.domain.remove", domain);
+      ctx.touch();
+      return ok(undefined);
+    },
+
     async put(i: SsoInput): Promise<Result<SsoConnection>> {
       if (meOf(db)?.role !== "owner") {
         return err("forbidden", 403, "This needs the owner role.");
@@ -214,9 +266,7 @@ export function createPlanRepository(ctx: MockContext): PlanRepository {
       if (meOf(db)?.role !== "owner") {
         return err("forbidden", 403, "This needs the owner role.");
       }
-      db.team.plan = id;
-      // No audit entry is written for a plan change (55 §C.7).
-      ctx.touch();
+      applyPlan(ctx, id, db.sub.per);
       return ok(snapshot());
     },
   };

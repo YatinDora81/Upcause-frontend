@@ -21,7 +21,15 @@ import type { Report } from "../contracts/report";
 import type { AuditVia, DisplayStatus, IncidentState } from "../contracts/scalars";
 import type { Schedule } from "../contracts/schedule";
 import type { StatusPage } from "../contracts/status-page";
-import type { ApiKey, ContactMethod, SsoConnection, Team, TeamMember } from "../contracts/team";
+import type { Invoice, Subscription } from "../contracts/billing";
+import type {
+  ApiKey,
+  ContactMethod,
+  SsoConnection,
+  SsoDomain,
+  Team,
+  TeamMember,
+} from "../contracts/team";
 
 /** 51 §4.15. */
 export interface Db {
@@ -34,6 +42,13 @@ export interface Db {
   /** Current user id. */
   me: string;
   sso: SsoConnection | null;
+  ssoDomains: SsoDomain[];
+  ssoTries: Record<string, number>;
+  sub: Subscription;
+  invoices: Invoice[];
+  certs: Record<string, Ms>;
+  domains: Record<string, Ms>;
+  storm: { since: Ms; n: number; ended: Ms | null } | null;
   notifs: Notification[];
   team: Team;
   users: TeamMember[];
@@ -105,8 +120,8 @@ export const can = (db: Db, r: Role): boolean => {
 };
 
 /** The only place `"paused"` appears as a status; `Monitor.paused` is a separate boolean. */
-export const mstat = (m: Pick<Monitor, "paused" | "status">): DisplayStatus =>
-  m.paused ? "paused" : m.status;
+export const mstat = (m: Pick<Monitor, "paused" | "status" | "byplan" | "never" | "fresh">): DisplayStatus =>
+  m.byplan || m.paused ? "paused" : m.never ? "pending" : m.fresh ? "pending" : m.status;
 
 export const istate = (i: Pick<Incident, "resolved" | "acked">): IncidentState =>
   i.resolved ? "resolved" : i.acked ? "acknowledged" : "open";

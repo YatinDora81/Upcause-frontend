@@ -20,11 +20,14 @@ export const EP = {
   monitorUptime: (id: string) => `/v1/monitors/${seg(id)}/uptime`,
   monitorRotateCheckin: (id: string) => `/v1/monitors/${seg(id)}/rotate-checkin`,
   dayBars: "/v1/monitors/day-bars",
+  sites: "/v1/sites",
 
   /* ── Incidents (53) ──────────────────────────────────────────────────────── */
   incidents: "/v1/incidents",
   incident: (id: string) => `/v1/incidents/${seg(id)}`,
   incidentAcknowledge: (id: string) => `/v1/incidents/${seg(id)}/acknowledge`, // [§5.11]
+  incidentsAcknowledgeAll: "/v1/incidents/acknowledge-all",
+  incidentNotes: (id: string) => `/v1/incidents/${seg(id)}/notes`,
   incidentsResolveAll: "/v1/incidents/resolve-all",
   incidentLedger: "/v1/incidents/ledger",
   incidentEvidence: (id: string) => `/v1/incidents/${seg(id)}/evidence`,
@@ -89,8 +92,16 @@ export const EP = {
   apiKeys: "/v1/api-keys", // [§5.11] GET, POST
   apiKey: (id: string) => `/v1/api-keys/${seg(id)}`,
   ssoConnections: "/v1/sso-connections", // [§5.11] GET, PUT
+  ssoDomains: "/v1/sso/domains",
+  ssoDomain: (domain: string) => `/v1/sso/domains/${seg(domain)}`,
+  ssoDomainCheck: (domain: string) => `/v1/sso/domains/${seg(domain)}/check`,
   audit: "/v1/audit",
   plan: "/v1/plan",
+  billing: "/v1/billing",
+  billingCheckout: "/v1/billing/checkout",
+  billingDowngrade: "/v1/billing/downgrade",
+  billingPay: "/v1/billing/pay",
+  billingInvoices: "/v1/billing/invoices",
   me: "/v1/me",
   logout: "/v1/logout", // [§5.11] POST
 } as const;

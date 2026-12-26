@@ -106,6 +106,17 @@ export interface Monitor {
   created: Ms;
   version: number;
 
+  /** Paused by a downgrade. Settings and history are kept; a bigger plan starts it again. */
+  byplan?: boolean;
+  /** Failed before it ever passed: said once, pages nobody (§09). */
+  never?: boolean;
+  /** Waiting for the first check or check-in. */
+  fresh?: boolean;
+  /** Cause of the first failed check, when `never` is true. */
+  fail?: CauseCode | "";
+  /** True when Save followed a completed Test of the same check. */
+  tested?: boolean;
+
   /** The pinned first check `addMonitor()` writes; `checksOf` appends it. */
   first?: Check | null;
   /**

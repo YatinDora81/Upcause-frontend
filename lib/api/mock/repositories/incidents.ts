@@ -13,10 +13,12 @@ import type { Notification } from "../../contracts/notification";
 import type { Page, Result } from "../../contracts/result";
 import type { AckSnapshotDto } from "../../contracts/wire";
 import { err, ok } from "../../contracts/result";
-import { imon, istate, policyOf, type MockContext } from "../db";
+import { can, imon, istate, policyOf, type MockContext } from "../db";
 import { checksOf } from "../engine/checks";
 import { stepsFor } from "../engine/escalation";
 import { acknowledge, fixAll } from "../engine/incidents";
+
+const canAck = (db: MockContext["db"]): boolean => can(db, "member");
 
 const page = <T>(items: readonly T[], cursor: string | undefined, limit: number): Page<T> => {
   const from = Number(cursor ?? "0") || 0;
@@ -62,6 +64,29 @@ export function createIncidentRepository(ctx: MockContext): IncidentRepository {
         ledger: db.notifs.filter((n) => n.grp === incident.group),
         state: istate(incident),
       });
+    },
+
+    async acknowledgeAll(): Promise<Result<number>> {
+      if (!canAck(db)) return err("forbidden", 403, "This needs the member role.");
+      let n = 0;
+      db.incidents.forEach((i) => {
+        if (!i.resolved && !i.acked) {
+          acknowledge(db, i, ctx.via, ctx.clock.now());
+          n++;
+        }
+      });
+      ctx.touch();
+      return ok(n);
+    },
+
+    async addNote(id, text): Promise<Result<Incident>> {
+      const inc = db.incidents.find((i) => i.id === id);
+      if (!inc) return err("not_found", 404, "No incident with that id.");
+      const trimmed = text.trim();
+      if (!trimmed) return err("validation", 400, "Write a note first.");
+      inc.notes = [...(inc.notes ?? []), { t: ctx.clock.now(), who: db.me, text: trimmed }];
+      ctx.touch();
+      return ok(inc);
     },
 
     async acknowledge(id, via): Promise<Result<readonly Incident[]>> {

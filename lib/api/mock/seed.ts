@@ -12,10 +12,12 @@
  */
 
 import type { Clock, Ms } from "@/lib/clock";
+import { priceOf } from "@/lib/config";
 import type { RegionId } from "@/lib/constants/domain";
 import { DAY, HOUR, MIN } from "@/lib/format/time";
 import { ymd } from "@/lib/format/time";
 import { AUDIT_IP, polOfMon, type Db } from "./db";
+import { applyLimit } from "./engine/limits";
 import type { AuditEntry } from "../contracts/audit";
 import type { Incident } from "../contracts/incident";
 import type { Monitor } from "../contracts/monitor";
@@ -102,6 +104,28 @@ export function seed(clock: Clock): Db {
     monN: 60,
     me: "u_17",
     sso: null,
+    ssoDomains: [{ domain: "example.com", token: "upcause-verify=7c1e9a40b2", ok: false }],
+    ssoTries: {},
+    sub: {
+      plan: "pro",
+      state: "active",
+      per: "month",
+      since: T0 - 96 * DAY,
+      renews: T0 + 11 * DAY,
+      tries: 0,
+      retry: null,
+    },
+    invoices: [0, 1, 2].map((k) => ({
+      id: "inv_" + (1042 - k),
+      at: T0 - (19 + 30 * k) * DAY,
+      plan: "pro" as const,
+      per: "month" as const,
+      amount: priceOf("pro", "month") ?? 0,
+      state: "paid" as const,
+    })),
+    certs: {},
+    domains: {},
+    storm: null,
     notifs: [],
     team: {
       id: "t_9",
@@ -581,5 +605,6 @@ export function seed(clock: Clock): Db {
     .filter((i) => i.lead)
     .forEach((i) => seedLedger(db, i, tz));
 
+  applyLimit(db);
   return db;
 }

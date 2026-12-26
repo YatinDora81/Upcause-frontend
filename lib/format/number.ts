@@ -26,6 +26,20 @@ export const money = (n: number): string =>
 export const usd = (n: number): string => "$" + Math.round(n).toLocaleString(NUMBER_LOCALE);
 
 /**
+ * Whole rupees, pinned to `en-IN`: `inr(2499)` → `"₹2,499"`.
+ * The console source writes prices with `CURRENCY` + `LOCALE`; this is that pair.
+ */
+export const inr = (n: number): string => "₹" + Math.round(n).toLocaleString("en-IN");
+
+/** Delivery time: `900` → `"900 ms"`, `2600` → `"2.6 s"`. */
+export const secs = (ms: number): string =>
+  ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s";
+
+/** Audit / evidence retention as the plans table writes it. */
+export const keep = (d: number): string =>
+  d >= 730 ? "2 years" : d >= 365 ? "1 year" : d + " days";
+
+/**
  * Grouped integer, no currency: `num(1000)` → `"1,000"`.
  * Every bare `toLocaleString()` in the source (plan limits, `c.total + " ms"`, counters) goes
  * through this, so none of them can drift with the visitor's locale.

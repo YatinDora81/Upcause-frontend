@@ -33,6 +33,13 @@ export interface Incident {
   resolved?: Ms;
   /** Resolved by a pause or a delete, so it is left out of the insights counts. */
   quiet?: boolean;
+  /** Created live by the demo engine. */
+  live?: boolean;
+  /** In the storm digest: five alerts already went out, so this one paged nobody on its own. */
+  storm?: boolean;
+  /** Paid-channel allowance was exhausted when the incident opened. */
+  nopaid?: boolean;
+  notes?: readonly IncidentNote[];
 
   /** `m.group || m.id` — the 5-minute alert-group join key. */
   gkey?: string;
@@ -41,6 +48,12 @@ export interface Incident {
   /** Escalation cursor, 0-based. The UI prints `step + 1`. */
   step?: number;
   stepAt?: Ms;
+}
+
+export interface IncidentNote {
+  readonly t: Ms;
+  readonly who: string;
+  readonly text: string;
 }
 
 export interface IncidentDetail {

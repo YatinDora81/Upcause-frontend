@@ -85,6 +85,13 @@ export interface SsoConnection {
   enforced: boolean;
 }
 
+/** A domain claimed for SSO. It counts only after its DNS TXT record is found (§18). */
+export interface SsoDomain {
+  readonly domain: string;
+  readonly token: string;
+  readonly ok: boolean;
+}
+
 /** `client_secret` is accepted and never stored, never echoed back (55 §C.5.3). */
 export interface SsoInput {
   issuer: string;

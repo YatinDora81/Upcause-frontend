@@ -26,7 +26,7 @@ export function PlanCards({ current, onPick }: PlanCardsProps): ReactElement {
     <div className="plans">
       {IDS.map((id) => {
         const plan = PLANS[id];
-        const price = PRICE[id];
+        const price = PRICE[id] ?? "";
         const rows: readonly KeyValueRow[] = PLAN_ROWS.map(([label, value]) => [
           label,
           value(plan),

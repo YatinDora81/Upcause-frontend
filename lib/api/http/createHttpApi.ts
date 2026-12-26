@@ -33,6 +33,9 @@ import type {
   TeamRepository,
   UpcauseApi,
 } from "../contracts/api";
+import type { BillingRepository, BillingSnapshot, Invoice, Subscription } from "../contracts/billing";
+import type { SitesSnapshot } from "../contracts/site";
+import type { SsoDomain } from "../contracts/team";
 import type { AuditQuery, IncidentQuery, MonitorQuery } from "../contracts/queries";
 import type {
   AckSnapshotDto,
@@ -156,6 +159,7 @@ export function createHttpApi({ baseUrl }: HttpApiOptions): UpcauseApi {
       return r.ok ? ok(r.data.uptime) : r;
     },
     dayBars: (ids) => t.get<DayBarDto[]>(EP.dayBars, { ids: ids.join(",") }),
+    sites: () => t.get<SitesSnapshot>(EP.sites),
     async rotateCheckin(id) {
       const r = await mutate(t.post<MonitorDto>(EP.monitorRotateCheckin(id)));
       return r.ok ? ok(decodeMonitor(r.data)) : r;
@@ -172,6 +176,11 @@ export function createHttpApi({ baseUrl }: HttpApiOptions): UpcauseApi {
       return r.ok ? ok(decodeIncidentDetail(r.data)) : r;
     },
     acknowledge: (id, via) => mutate(t.post<IncidentDto[]>(EP.incidentAcknowledge(id), { via })),
+    acknowledgeAll: () => mutate(t.post<number>(EP.incidentsAcknowledgeAll)),
+    async addNote(id, text) {
+      const r = await mutate(t.post<IncidentDto>(EP.incidentNotes(id), { text }));
+      return r.ok ? ok(same(r.data)) : r;
+    },
     resolveAll: () => mutate(t.post<IncidentDto[]>(EP.incidentsResolveAll)),
     ledger: (group) => t.get<NotificationDto[]>(EP.incidentLedger, { group }),
     evidence: (id) => t.get<CheckDto[]>(EP.incidentEvidence(id)),
@@ -273,6 +282,10 @@ export function createHttpApi({ baseUrl }: HttpApiOptions): UpcauseApi {
     },
     // `client_secret` goes up with the body and is never echoed back (55 §C.5.3).
     put: (i) => mutate(t.put<SsoConnectionDto>(EP.ssoConnections, i)),
+    domains: () => t.get<SsoDomain[]>(EP.ssoDomains),
+    addDomain: (domain) => mutate(t.post<SsoDomain>(EP.ssoDomains, { domain })),
+    checkDomain: (domain) => mutate(t.post<SsoDomain>(EP.ssoDomainCheck(domain))),
+    removeDomain: (domain) => mutate(t.del<void>(EP.ssoDomain(domain))),
   };
 
   const audit: AuditRepository = {
@@ -285,6 +298,18 @@ export function createHttpApi({ baseUrl }: HttpApiOptions): UpcauseApi {
   const plan: PlanRepository = {
     current: () => t.get<PlanSnapshotDto>(EP.plan),
     setPlan: (id) => mutate(t.patch<PlanSnapshotDto>(EP.plan, { plan: id })),
+  };
+
+  const billing: BillingRepository = {
+    snapshot: () => t.get<BillingSnapshot>(EP.billing),
+    subscription: async () => {
+      const r = await t.get<BillingSnapshot>(EP.billing);
+      return r.ok ? ok(r.data.subscription) : r;
+    },
+    invoices: () => t.get<readonly Invoice[]>(EP.billingInvoices),
+    checkout: (input) => mutate(t.post<Subscription>(EP.billingCheckout, input)),
+    downgrade: (input) => mutate(t.post(EP.billingDowngrade, input)),
+    payNow: () => mutate(t.post<Subscription>(EP.billingPay)),
   };
 
   const assistant: AssistantRepository = {
@@ -303,6 +328,10 @@ export function createHttpApi({ baseUrl }: HttpApiOptions): UpcauseApi {
     breakMonitors: async () => ok(undefined),
     fixAll: async () => ok({ resolved: 0 }),
     candidates: async () => ok({ one: null, group: null, slow: null }),
+    storm: async () => ok(0),
+    exhaustPaid: async () => ok(undefined),
+    payFail: async () => ok("free"),
+    reset: async () => ok(undefined),
   };
 
   return {
@@ -322,6 +351,7 @@ export function createHttpApi({ baseUrl }: HttpApiOptions): UpcauseApi {
     sso,
     audit,
     plan,
+    billing,
     assistant,
     session,
     demo,

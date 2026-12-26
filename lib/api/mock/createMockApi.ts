@@ -16,6 +16,7 @@ import { sharedDb, type MockContext } from "./db";
 import { tick } from "./engine/incidents";
 import { seed } from "./seed";
 import { createAssistantRepository } from "./repositories/assistant";
+import { createBillingRepository } from "./repositories/billing";
 import { createDemoRepository } from "./repositories/demo";
 import { createAckRepository, createIncidentRepository } from "./repositories/incidents";
 import { createInsightsRepository, createReportRepository } from "./repositories/insights";
@@ -91,6 +92,7 @@ export function createMockApi({ clock }: MockApiOptions): UpcauseApi {
     sso: createSsoRepository(ctx),
     audit: createAuditRepository(ctx),
     plan: createPlanRepository(ctx),
+    billing: createBillingRepository(ctx),
     assistant: createAssistantRepository(ctx, {
       create: (input) => monitors.create(input),
       update: (id, patch) => monitors.update(id, patch),

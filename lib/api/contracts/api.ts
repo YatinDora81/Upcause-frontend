@@ -53,6 +53,11 @@ import type {
 import type { AssistantAnswer, AssistantRun } from "./assistant";
 import type { AckSnapshotDto, PublicStatusSnapshotDto } from "./wire";
 import type { CauseCode, Ms, Role, Severity, ViaCode } from "./scalars";
+import type { BillingRepository, PayFailResult } from "./billing";
+
+export type { BillingRepository, PayFailResult } from "./billing";
+import type { SitesSnapshot } from "./site";
+import type { SsoDomain } from "./team";
 
 export interface MonitorRepository {
   list(q?: MonitorQuery): Promise<Result<Page<Monitor>>>;
@@ -72,6 +77,8 @@ export interface MonitorRepository {
   dayBars(ids: readonly string[]): Promise<Result<readonly DayBar[]>>;
   /** Cron only: `spec.checkin_rev++`. The old check-in address stops working at once (53 §5.7). */
   rotateCheckin(id: string): Promise<Result<Monitor>>;
+  /** Sites derived from https monitors: certificates and registered domains. */
+  sites(): Promise<Result<SitesSnapshot>>;
 }
 
 export interface IncidentRepository {
@@ -79,6 +86,8 @@ export interface IncidentRepository {
   get(id: string): Promise<Result<IncidentDetail>>;
   /** POST /v1/incidents/{id}/acknowledge — one ack covers the whole alert group. */
   acknowledge(id: string, via: ViaCode): Promise<Result<readonly Incident[]>>;
+  acknowledgeAll(): Promise<Result<number>>;
+  addNote(id: string, text: string): Promise<Result<Incident>>;
   resolveAll(): Promise<Result<readonly Incident[]>>;
   ledger(group: string): Promise<Result<readonly Notification[]>>;
   evidence(id: string): Promise<Result<readonly Check[]>>;
@@ -184,6 +193,11 @@ export interface SsoRepository {
   get(): Promise<Result<SsoConnection | null>>;
   /** `client_secret` is accepted and discarded; it is never echoed back. */
   put(i: SsoInput): Promise<Result<SsoConnection>>;
+  domains(): Promise<Result<readonly SsoDomain[]>>;
+  addDomain(domain: string): Promise<Result<SsoDomain>>;
+  /** POST /v1/sso/domains/{domain}/check — looks the TXT record up. */
+  checkDomain(domain: string): Promise<Result<SsoDomain>>;
+  removeDomain(domain: string): Promise<Result<void>>;
 }
 
 export interface AuditRepository {
@@ -224,6 +238,10 @@ export interface DemoRepository {
   breakMonitors(ids: readonly string[], cause: CauseCode, sev: Severity): Promise<Result<void>>;
   fixAll(): Promise<Result<{ resolved: number }>>;
   candidates(): Promise<Result<DemoCandidates>>;
+  storm(): Promise<Result<number>>;
+  exhaustPaid(): Promise<Result<void>>;
+  payFail(): Promise<Result<PayFailResult>>;
+  reset(): Promise<Result<void>>;
 }
 
 export interface ApiCapabilities {
@@ -250,6 +268,7 @@ export interface UpcauseApi {
   readonly sso: SsoRepository;
   readonly audit: AuditRepository;
   readonly plan: PlanRepository;
+  readonly billing: BillingRepository;
   readonly assistant: AssistantRepository;
   readonly session: SessionRepository; // me(), team(), signOut()
   readonly demo: DemoRepository;

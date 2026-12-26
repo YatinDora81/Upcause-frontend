@@ -9,6 +9,7 @@ export const ROUTES = {
   login: "/login",
 
   monitors: "/monitors",
+  monitorsSites: "/monitors/sites",
   incidents: "/incidents",
   maintenance: "/maintenance",
 
@@ -27,12 +28,15 @@ export const ROUTES = {
   assistant: "/assistant",
 
   settings: "/settings",
-  settingsKeys: "/settings/keys",
-  settingsCode: "/settings/code",
-  settingsSso: "/settings/sso",
+  settingsYou: "/settings/you",
+  settingsBilling: "/settings/billing",
+  settingsSecurity: "/settings/security",
+  settingsKeys: "/settings/security",
+  settingsCode: "/settings",
+  settingsSso: "/settings/security",
   settingsAudit: "/settings/audit",
-  settingsPlan: "/settings/plan",
-  settingsGroups: "/settings/groups",
+  settingsPlan: "/settings/billing",
+  settingsGroups: "/settings",
 
   plans: "/plans",
 

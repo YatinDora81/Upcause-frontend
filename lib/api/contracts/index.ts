@@ -19,6 +19,8 @@ export * from "./status-page";
 export * from "./team";
 export * from "./audit";
 export * from "./plan";
+export * from "./billing";
+export * from "./site";
 export * from "./report";
 export * from "./assistant";
 export * from "./wire";

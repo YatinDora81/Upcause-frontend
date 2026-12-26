@@ -9,7 +9,10 @@ import type { PlanId } from "./scalars";
 
 export type { Plan } from "@/lib/constants/domain";
 
-/** The assistant meter's ceiling is hard-coded in the design, not derived from the plan. */
+/**
+ * Fallback ceiling when a caller has no plan in hand. Prefer `PLANS[id].tokens`.
+ * Kept so existing imports keep compiling while views move to the per-plan figure.
+ */
 export const ASSISTANT_TOKEN_BUDGET = 1_000_000;
 
 export interface PlanUsage {
