@@ -11,7 +11,7 @@ import type { ComponentState } from "@/lib/api/contracts/scalars";
 export type BannerCopy = readonly [tone: string, text: string];
 
 export const PLANS_COPY = {
-  heading: "Three plans. The same checks on all of them.",
+  heading: "Plans",
   lede:
     "Every plan confirms a failure from more than one region before anyone is told. " +
     "The plans differ in how much and how fast.",
