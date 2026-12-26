@@ -4,8 +4,8 @@ import { cx } from "@/lib/cx";
 
 export interface AlertBannerProps {
   readonly href: string;
-  /** Default tone is down/red; `.warn` is the only modifier (50 §3.11). */
-  readonly tone?: "warn";
+  /** Default tone is down/red; `.warn` and `.quiet` are the modifiers. */
+  readonly tone?: "warn" | "quiet";
   /** The left cluster. `.alertb>span:first-child` is what makes it a wrapping flex row. */
   readonly left: ReactNode;
   /** The right-hand label, e.g. "Open the incident". */

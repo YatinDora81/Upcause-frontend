@@ -32,7 +32,16 @@ export type SiteOnlyIconName =
 
 /** Console-only ids (50 §6.2). */
 export type ConsoleOnlyIconName =
-  "pulse" | "gear" | "search" | "plus" | "x" | "menu" | "copy" | "out";
+  | "pulse"
+  | "gear"
+  | "search"
+  | "plus"
+  | "x"
+  | "menu"
+  | "copy"
+  | "out"
+  | "card"
+  | "storm";
 
 /** Exactly the 28 symbols in `features/site/sprite/SiteSprite.tsx`. */
 export type SiteIconName = SharedIconName | SiteOnlyIconName;

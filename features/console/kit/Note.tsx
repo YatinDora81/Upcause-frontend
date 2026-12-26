@@ -11,7 +11,7 @@ type StyledTag = ElementType<{
 export interface NoteProps {
   /** `<p>` everywhere except 53 §4.3's `<div class="note bad">` inside the filter bar. */
   readonly as?: StyledTag;
-  readonly tone?: "bad";
+  readonly tone?: "bad" | "warn" | "ok";
   readonly className?: string;
   /**
    * The source writes one-off geometry straight onto the element

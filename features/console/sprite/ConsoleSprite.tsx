@@ -163,6 +163,17 @@ const SYMBOLS: Readonly<Record<ConsoleIconName, ReactNode>> = {
       <path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 8l-4 4 4 4M6 12h9" />
     </>
   ),
+  card: (
+    <>
+      <rect x="3.5" y="6" width="17" height="12" rx="2.5" />
+      <path d="M3.5 10.5h17M7 14.5h3" />
+    </>
+  ),
+  storm: (
+    <>
+      <path d="M7 16.5a4.5 4.5 0 0 1 .6-8.96A5.5 5.5 0 0 1 18.2 9 3.8 3.8 0 0 1 17.5 16.5M12.5 12l-2.5 4h3.5L11 20" />
+    </>
+  ),
 };
 
 /**
