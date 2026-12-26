@@ -2,15 +2,13 @@ import type { ReactElement } from "react";
 import { PageHead, Tabs, type TabItem } from "@/features/console/kit";
 import { LABEL } from "@/lib/constants/nav";
 
-/** 52 §1.12 — the seven Settings tabs, in the source's order. */
+/** Design v4 §19 — Team, You, Billing, Security, Audit log. */
 const TABS: readonly TabItem[] = [
   ["", "Team"],
-  ["keys", "API keys"],
-  ["code", "Monitors as code"],
-  ["sso", "Single sign-on"],
+  ["you", "You"],
+  ["billing", "Billing"],
+  ["security", "Security"],
   ["audit", "Audit log"],
-  ["plan", "Plan and usage"],
-  ["groups", "Groups and tags"],
 ];
 
 /** The Settings section frame. `Tabs` is the one client leaf — see `on-call/layout.tsx`. */

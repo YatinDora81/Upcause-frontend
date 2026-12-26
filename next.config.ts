@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
       { source: "/invite", destination: "/monitors", permanent: false },
       { source: "/invite/:p*", destination: "/monitors", permanent: false },
       { source: "/signup", destination: "/", permanent: false },
+      { source: "/settings/plan", destination: "/settings/billing", permanent: false },
+      { source: "/settings/keys", destination: "/settings/security", permanent: false },
+      { source: "/settings/sso", destination: "/settings/security", permanent: false },
+      { source: "/settings/code", destination: "/settings", permanent: false },
+      { source: "/settings/groups", destination: "/settings", permanent: false },
     ];
   },
 };

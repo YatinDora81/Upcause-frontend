@@ -10,6 +10,9 @@ export { SsoTab } from "./SsoTab";
 export { AuditTab } from "./AuditTab";
 export { PlanTab } from "./PlanTab";
 export { GroupsTab } from "./GroupsTab";
+export { YouTab } from "./YouTab";
+export { BillingTab } from "./BillingTab";
+export { SecurityTab } from "./SecurityTab";
 
 export { PlanCards, type PlanCardsProps } from "./PlanCards";
 export { InviteForm } from "./InviteForm";
