@@ -19,6 +19,7 @@ import { can } from "@/lib/store/permissions";
 import { consoleStore } from "@/lib/store/consoleStore";
 import { useApi, useConsole } from "@/lib/store/useConsole";
 import { lastLine } from "./LastLine";
+import { MonitorsTabs } from "./MonitorsTabs";
 import { MonitorsSummary } from "./MonitorsSummary";
 import { MonitorsTable } from "./MonitorsTable";
 import { MonitorsToolbar } from "./MonitorsToolbar";
@@ -214,6 +215,7 @@ export function MonitorsView(): ReactElement {
         sub={LIST.lede}
         actions={can(data.role, "member") ? newButton : null}
       />
+      <MonitorsTabs />
       <MonitorsSummary
         monitors={data.monitors}
         incidents={data.incidents}

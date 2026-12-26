@@ -5,6 +5,8 @@
 
 export { MonitorsView } from "./MonitorsView";
 export { MonitorDetailView } from "./MonitorDetailView";
+export { SitesView } from "./SitesView";
+export { MonitorsTabs } from "./MonitorsTabs";
 export {
   MonitorForm,
   openMonitorForm,
